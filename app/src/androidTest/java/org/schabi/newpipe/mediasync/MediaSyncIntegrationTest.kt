@@ -54,7 +54,7 @@ class MediaSyncIntegrationTest {
             val e = JSONObject(File(context.cacheDir, "media-sync-enrollment.json").readText())
             secrets.save(MediaSyncCrypto.unprotect(e, "synthetic test passphrase"))
         }
-        val client = MediaSyncClient(db, secrets.load())
+        val client = MediaSyncClient(db, secrets.load(), context)
         when (phase) {
             "receive" -> {
                 assertEquals("synced", client.sync().getString("code"))
@@ -107,13 +107,13 @@ class MediaSyncIntegrationTest {
         val e = JSONObject(File(context.cacheDir, "media-sync-enrollment.json").readText())
         try { MediaSyncCrypto.unprotect(e, "wrong test passphrase"); fail("Wrong passphrase accepted") } catch (_: javax.crypto.AEADBadTagException) { }
         val config = MediaSyncCrypto.unprotect(e, "synthetic test passphrase")
-        val db = NewPipeDatabase.getInstance(context); val client = MediaSyncClient(db, config)
+        val db = NewPipeDatabase.getInstance(context); val client = MediaSyncClient(db, config, context)
         val body = db.mediaSyncStateDAO().read()!!
         assertFalse(body.contains(config.getJSONObject("credential").getString("token")))
         assertFalse(body.contains(config.getJSONObject("keys").getString("encryptionKey")))
         assertFalse(body.contains(config.getJSONObject("keys").getString("routingKey")))
         val changed = JSONObject(config.toString()); changed.getJSONObject("keys").put("encryptionKey", MediaSyncCrypto.encode(MediaSyncCrypto.bytes(32)))
-        try { MediaSyncClient(db, changed); fail("Changed keys accepted") } catch (_: SyncFailure) { }
+        try { MediaSyncClient(db, changed, context); fail("Changed keys accepted") } catch (_: SyncFailure) { }
         assertEquals(body, db.mediaSyncStateDAO().read()); assertNotNull(client.status())
     }
     @Test fun migration901Through903PreservesExistingLibraryAndProfiles() {

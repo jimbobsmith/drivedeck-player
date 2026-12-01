@@ -18,6 +18,39 @@ import javax.crypto.spec.SecretKeySpec
 /** Interoperable platform issue 27 envelope. No provider credentials, URLs or player commands. */
 object MediaSyncCrypto {
     val libraryKinds = setOf("playlist", "watch-later", "history")
+    /** Personal lists (platform #224, version 4): search history, hidden channels and blocked title words. */
+    val listKinds = setOf("search", "hidden-channel", "hidden-name", "blocked-word")
+    private val channelPattern = Regex("UC[A-Za-z0-9_-]{22}")
+    private fun space(c: Char) = c.isWhitespace() || c == '\uFEFF'
+    /** Nonempty and already trimmed (or empty when allowed), at most [bytes] UTF-8 bytes, no control characters or lone surrogates. Same rule as the desktop and portal. */
+    fun listText(value: Any?, bytes: Int, empty: Boolean = false): Boolean {
+        if (value !is String) return false
+        if (value.isEmpty()) return empty
+        if (space(value.first()) || space(value.last()) || value.toByteArray(UTF_8).size > bytes) return false
+        var i = 0
+        while (i < value.length) {
+            val c = value[i]
+            if (c.code < 32 || c.code == 127) return false
+            if (Character.isHighSurrogate(c) && i + 1 < value.length && Character.isLowSurrogate(value[i + 1])) { i += 2; continue }
+            if (Character.isSurrogate(c)) return false
+            i += 1
+        }
+        return true
+    }
+    private fun validateList(p: JSONObject): JSONObject {
+        when (p.getString("kind")) {
+            "search" -> exact(p, "kind", "provider", "id", "version", "searchedAtMs")
+            "hidden-channel" -> exact(p, "kind", "provider", "id", "version", "name")
+            else -> exact(p, "kind", "provider", "id", "version")
+        }
+        check(p.get("version") == 4 && p.get("provider") == "youtube", "unsupported_lists_version")
+        when (p.getString("kind")) {
+            "search" -> check(listText(p.get("id"), 200) && p.get("searchedAtMs") is Number && number(p, "searchedAtMs") in 1..8640000000000000L, "invalid_search")
+            "hidden-channel" -> check(p.get("id") is String && channelPattern.matches(p.getString("id")) && listText(p.get("name"), 160, true), "invalid_hidden_channel")
+            else -> check(listText(p.get("id"), 160), "invalid_list_entry")
+        }
+        return p
+    }
     const val SCHEMA = "drivedeck.media-sync.enrollment.v1"
     private val uuidPattern = Regex("[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}")
     private val random = SecureRandom()
@@ -40,6 +73,7 @@ object MediaSyncCrypto {
     fun fingerprint(keys: JSONObject) = sha(decode(keys.getString("encryptionKey"), 32) + decode(keys.getString("routingKey"), 32))
     fun validatePayload(p: JSONObject): JSONObject {
         val kind = p.getString("kind")
+        if (kind in listKinds) return validateList(p)
         if (kind == "profile-member") {
             exact(p, "kind", "provider", "id", "version", "profileId", "channelId")
             check(p.get("version") == 3 && p.getString("provider") == "youtube", "unsupported_profiles_version")
@@ -89,7 +123,7 @@ object MediaSyncCrypto {
     fun validateMutation(m: JSONObject) {
         exact(m, "protocol", "serverGeneration", "mutationId", "recordKey", "kind", "operation", "baseRevision", "resumeEpoch", "envelope")
         check(m.get("protocol") == 1 && uuid(m.get("serverGeneration")) && uuid(m.get("mutationId")))
-        check(m.getString("recordKey").matches(Regex("[a-f0-9]{64}")) && m.getString("kind") in (listOf("subscription", "resume", "profile", "profile-member") + libraryKinds) && m.getString("operation") in listOf("put", "remove"))
+        check(m.getString("recordKey").matches(Regex("[a-f0-9]{64}")) && m.getString("kind") in (listOf("subscription", "resume", "profile", "profile-member") + libraryKinds + listKinds) && m.getString("operation") in listOf("put", "remove"))
         check(m.getString("kind") != "watch-later" || m.getString("operation") == "put", "watch_later_clear_with_empty_list")
         number(m, "baseRevision"); number(m, "resumeEpoch")
         val e = m.getJSONObject("envelope"); exact(e, "keyEpoch", "nonce", "ciphertext"); check(e.get("keyEpoch") == 1)

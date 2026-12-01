@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="media_sync_title">Personal media sync</string>
-    <string name="media_sync_description">Optional sync of YouTube subscriptions, playlists, watch history and resume positions with your self-hosted service, automatically in the background. Playback and DD control remain local.</string>
+    <string name="media_sync_description">Optional sync of YouTube subscriptions, playlists, watch history, resume positions, search history, hidden channels and blocked words with your DriveDeck sync service, automatically in the background. Playback and DD control remain local.</string>
     <string name="media_sync_connect">Sign in with a code</string>
-    <string name="media_sync_connect_summary">In your sync portal, select Connect a device. Enter the service address and the one-time code it shows. The code works once and expires after 10 minutes. Signing in also syncs playlists, Watch Later, watch history and subscription profiles, and syncs automatically in the background.</string>
+    <string name="media_sync_connect_summary">In your sync portal, select Connect a device. Enter the service address and the one-time code it shows. The code works once and expires after 10 minutes. Signing in also syncs playlists, Watch Later, watch history, subscription profiles, search history, hidden channels and blocked words, and syncs automatically in the background.</string>
     <string name="media_sync_address">Service address (https://…)</string>
     <string name="media_sync_code">Connect code</string>
     <string name="media_sync_device_name">Device name</string>
@@ -41,4 +41,12 @@
     <string name="media_sync_library_confirm">Also sync playlist names, ordered YouTube videos (up to 200 per list), Watch Later and latest per-video watch times? A separate shared Watch Later list is created; existing names are not matched. Update and opt in every connected client. Disconnect to stop; existing remote copies remain.</string>
     <string name="media_sync_library_upgrade">Update the service and every client, then enable playlists, Watch Later and history on this device.</string>
     <string name="media_sync_library_limit">A playlist cannot sync. Lists must contain at most 200 YouTube videos and a nonempty name of at most 160 UTF-8 bytes. Nothing was truncated.</string>
+    <string name="media_sync_signed_in">Signed in as %1$s.</string>
+    <string name="media_sync_signed_in_device">Signed in as %1$s. This device is \"%2$s\".</string>
+    <string name="media_sync_lists_on">Search history, hidden channels and blocked words sync too.</string>
+    <string name="media_sync_lists_waiting">Search history, hidden channels and blocked words will sync once the sync service is updated.</string>
+    <string name="media_sync_lists_upgrade">Another device shares search history and hidden channels. Turn on playlists, Watch Later and history here, or update this app and the sync service. Local data and pending changes are kept.</string>
+    <string name="media_sync_rate_limited">Sending a large library. Sync continues automatically in a minute.</string>
+    <string name="media_sync_outbox_full">Too many changes are waiting to be sent. Let sync catch up, then try again.</string>
+    <string name="media_sync_record_quota">Your library has reached the sync service\'s item limit. Nothing was lost on this device.</string>
 </resources>

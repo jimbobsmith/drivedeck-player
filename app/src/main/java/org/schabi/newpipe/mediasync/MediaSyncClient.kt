@@ -1,10 +1,12 @@
 package org.schabi.newpipe.mediasync
 
+import android.content.Context
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
+import org.json.JSONException
 import org.json.JSONObject
 import org.schabi.newpipe.database.AppDatabase
 import org.schabi.newpipe.database.stream.model.StreamEntity
@@ -19,7 +21,7 @@ import org.schabi.newpipe.mediasync.MediaSyncCrypto.check
 import org.schabi.newpipe.mediasync.MediaSyncCrypto.number
 
 /** Real Room adapter. No network calls inside transactions and no player commands. Scheduling lives in MediaSyncAuto. */
-class MediaSyncClient(private val db: AppDatabase, config: JSONObject) {
+class MediaSyncClient(private val db: AppDatabase, config: JSONObject, context: Context) {
     private val config = MediaSyncCrypto.validateConfig(config)
     private val credential = config.getJSONObject("credential")
     private val keys = config.getJSONObject("keys")
@@ -28,7 +30,7 @@ class MediaSyncClient(private val db: AppDatabase, config: JSONObject) {
     private var state: JSONObject
     private var syncBase: JSONObject? = null
     init {
-        val saved = db.mediaSyncStateDAO().read()
+        val saved = readState(db)
         state = if (saved == null) JSONObject().put("protocol", 1).put("ownerId", owner).put("deviceId", credential.getString("deviceId"))
             .put("keyFingerprint", MediaSyncCrypto.fingerprint(keys)).put("generation", credential.getString("serverGeneration"))
             .put("cursor", 0).put("epoch", 0).put("remote", JSONObject()).put("local", JSONObject()).put("baseline", JSONObject())
@@ -39,40 +41,53 @@ class MediaSyncClient(private val db: AppDatabase, config: JSONObject) {
         if (saved == null) atomic { }
     }
     /** Re-read the saved state at the start of every locked operation so a client built earlier never works from a stale snapshot. */
-    private fun reload() { db.mediaSyncStateDAO().read()?.let { state = JSONObject(it) } }
+    private fun reload() { readState(db)?.let { state = JSONObject(it) } }
     private fun atomic(block: () -> Unit) {
         val previous = state.toString()
-        try { db.runInTransaction { block(); db.mediaSyncStateDAO().write(MediaSyncState(body = state.toString())) } }
+        try { db.runInTransaction { block(); writeState(db, state) } }
         catch (e: Exception) { state = JSONObject(previous); throw e }
     }
     private fun map(name: String) = state.getJSONObject(name)
     private fun pending() = state.getJSONArray("pending")
     private fun list(a: JSONArray) = (0 until a.length()).map { a.getJSONObject(it) }
-    private fun key(p: JSONObject) = MediaSyncCrypto.recordKey(keys, p)
+    /** Record keys depend only on kind and ID, so the HMAC is computed once per identity (large libraries). */
+    private val keyMemo = HashMap<String, String>()
+    private fun key(p: JSONObject): String { MediaSyncCrypto.validatePayload(p); return keyMemo.getOrPut(p.getString("kind") + "\n" + p.getString("id")) { MediaSyncCrypto.recordKey(keys, p) } }
+    /** Pending entries carry their record key, so the outbox is never re-hashed entry by entry. */
+    private fun keyOf(entry: JSONObject): String = entry.optString("key").ifEmpty { key(entry.getJSONObject("payload")).also { entry.put("key", it) } }
     private val library = MediaSyncLibrary(db)
     private val profiles = MediaSyncProfiles(db)
-    private fun same(a: JSONObject?, b: JSONObject?) = a?.optString("kind") == b?.optString("kind") && a?.optString("id") == b?.optString("id") && a?.optLong("positionMs", -1) == b?.optLong("positionMs", -1) && a?.optLong("watchedAtMs", -1) == b?.optLong("watchedAtMs", -1) && a?.optString("name") == b?.optString("name") && a?.optJSONArray("items")?.toString() == b?.optJSONArray("items")?.toString() && a?.optString("bgColor") == b?.optString("bgColor") && a?.optString("textColor") == b?.optString("textColor") && a?.optJSONArray("subscriptions")?.toString() == b?.optJSONArray("subscriptions")?.toString()
+    private val lists = MediaSyncLists(db, context)
+    private val appContext = context.applicationContext
+    private var offlineCode = "offline"
+    /** Records already shared: everything in the baseline and every local put. They stay shared when they leave a window. */
+    private fun known(): Set<String> {
+        val result = map("baseline").keys().asSequence().toHashSet()
+        for (k in map("local").keys()) if (map("local").getJSONObject(k).optString("operation") == "put") result.add(k)
+        return result
+    }
+    private fun same(a: JSONObject?, b: JSONObject?) = a?.optString("kind") == b?.optString("kind") && a?.optString("id") == b?.optString("id") && a?.optLong("positionMs", -1) == b?.optLong("positionMs", -1) && a?.optLong("watchedAtMs", -1) == b?.optLong("watchedAtMs", -1) && a?.optLong("searchedAtMs", -1) == b?.optLong("searchedAtMs", -1) && a?.optString("name") == b?.optString("name") && a?.optJSONArray("items")?.toString() == b?.optJSONArray("items")?.toString() && a?.optString("bgColor") == b?.optString("bgColor") && a?.optString("textColor") == b?.optString("textColor") && a?.optJSONArray("subscriptions")?.toString() == b?.optJSONArray("subscriptions")?.toString()
     private fun snapshot(): JSONObject {
-        val result = JSONObject()
-        db.query("SELECT url FROM subscriptions WHERE service_id=0 LIMIT 5001", null).use { c ->
-            var count = 0
+        val result = JSONObject(); val known = known()
+        db.query("SELECT url FROM subscriptions WHERE service_id=0", null).use { c ->
             while (c.moveToNext()) {
-                check(++count <= 5000, "library_limit")
                 val id = Regex("https://www\\.youtube\\.com/channel/(UC[A-Za-z0-9_-]{22})").matchEntire(c.getString(0))?.groupValues?.get(1) ?: continue
                 val p = JSONObject().put("kind", "subscription").put("provider", "youtube").put("id", id); result.put(key(p), p)
             }
         }
-        db.query("SELECT s.url,p.progress_time FROM streams s JOIN stream_state p ON s.uid=p.stream_id WHERE s.service_id=0 LIMIT 5001", null).use { c ->
-            var count = 0
+        // Saved positions, most recently watched first. A position of 0 is no position: it is not offered, and one
+        // already shared is removed on the other devices. Only the newest are offered, like history (#224).
+        val resumes = mutableListOf<JSONObject>()
+        db.query("SELECT s.url,p.progress_time,MAX(h.access_date) AS t FROM streams s JOIN stream_state p ON s.uid=p.stream_id LEFT JOIN stream_history h ON h.stream_id=s.uid WHERE s.service_id=0 AND p.progress_time>0 GROUP BY s.uid ORDER BY t DESC", null).use { c ->
             while (c.moveToNext()) {
-                check(++count <= 5000, "library_limit")
                 val id = Regex("https://www\\.youtube\\.com/watch\\?v=([A-Za-z0-9_-]{11})").matchEntire(c.getString(0))?.groupValues?.get(1) ?: continue
-                val position = c.getLong(1); if (position !in 0..31536000000L) continue
-                val p = JSONObject().put("kind", "resume").put("provider", "youtube").put("id", id).put("positionMs", position).put("sessionId", state.getString("sessionId")).put("checkpointSeq", number(state, "checkpointSeq"))
-                result.put(key(p), p)
+                val position = c.getLong(1); if (position !in 1..31536000000L) continue
+                resumes.add(JSONObject().put("kind", "resume").put("provider", "youtube").put("id", id).put("positionMs", position).put("sessionId", state.getString("sessionId")).put("checkpointSeq", number(state, "checkpointSeq")))
             }
         }
-        if (state.optBoolean("libraryEnabled")) for (p in library.snapshot()) result.put(key(p), p)
+        for (p in MediaSyncListRules.window(resumes, HISTORY_WINDOW) { key(it) in known }) result.put(key(p), p)
+        if (state.optBoolean("libraryEnabled")) for (p in library.snapshot(HISTORY_WINDOW) { key(it) in known }) result.put(key(p), p)
+        if (state.optBoolean("listsEnabled")) for ((p, offered) in lists.snapshot()) { val k = key(p); if (offered || k in known) result.put(k, p) }
         if (state.optBoolean("profilesEnabled")) {
             // Compare global memberships before reading deferred profile members. Local global
             // deletion wins even if the user made it while offline or before restarting the app.
@@ -84,22 +99,25 @@ class MediaSyncClient(private val db: AppDatabase, config: JSONObject) {
         }
         return result
     }
-    private fun enqueue(p: JSONObject, operation: String, base: Long? = null) {
-        check(pending().length() < 1000, "outbox_full")
-        val k = key(p); val predecessor = list(pending()).lastOrNull { key(it.getJSONObject("payload")) == k }?.getString("intentId")
+    /** The newest pending change per record key, so a new change can name its predecessor without a scan. */
+    private fun lastIntents(): HashMap<String, String> { val result = HashMap<String, String>(); for (entry in list(pending())) result[keyOf(entry)] = entry.getString("intentId"); return result }
+    private fun enqueue(p: JSONObject, operation: String, base: Long? = null, last: HashMap<String, String> = lastIntents()) {
+        check(pending().length() < OUTBOX, "outbox_full")
+        val k = key(p); val predecessor = last[k]; val intent = UUID.randomUUID().toString()
         val epoch = if (p.getString("kind") == "resume") number(state, "epoch") else 0L
         map("local").put(k, JSONObject().put("payload", p).put("operation", operation).put("epoch", epoch))
-        pending().put(JSONObject().put("intentId", UUID.randomUUID().toString()).put("payload", p).put("operation", operation).put("epoch", epoch)
+        pending().put(JSONObject().put("intentId", intent).put("key", k).put("payload", p).put("operation", operation).put("epoch", epoch)
             .put("baseRevision", base ?: map("remote").optJSONObject(k)?.optLong("revision", 0) ?: 0L).put("predecessor", predecessor ?: JSONObject.NULL).put("wire", JSONObject.NULL))
+        last[k] = intent
     }
     private fun capture() {
-        val current = snapshot(); val old = map("baseline")
+        val current = snapshot(); val old = map("baseline"); val last = lastIntents()
         for (k in (current.keys().asSequence().toSet() + old.keys().asSequence().toSet())) {
             val p = current.optJSONObject(k); val before = old.optJSONObject(k)
             if (!same(p, before)) {
                 val value = p ?: before!!
                 if (value.getString("kind") == "resume") { state.put("checkpointSeq", number(state, "checkpointSeq") + 1); value.put("checkpointSeq", number(state, "checkpointSeq")) }
-                enqueue(value, if (p == null) "remove" else "put", syncBase?.optJSONObject(k)?.optLong("revision", 0) ?: if (syncBase != null) 0L else null)
+                enqueue(value, if (p == null) "remove" else "put", syncBase?.optJSONObject(k)?.optLong("revision", 0) ?: if (syncBase != null) 0L else null, last)
             }
         }
         state.put("baseline", current)
@@ -108,42 +126,58 @@ class MediaSyncClient(private val db: AppDatabase, config: JSONObject) {
         val builder = Request.Builder().url(endpoint + path).header("Authorization", "Bearer ${credential.getString("deviceId")}.${credential.getString("token")}").header("x-dd-sync-version", "1")
         if (state.optBoolean("libraryEnabled")) builder.header("x-dd-sync-library", "2")
         if (state.optBoolean("profilesEnabled")) builder.header("x-dd-sync-profiles", "1")
+        if (state.optBoolean("listsEnabled")) builder.header("x-dd-sync-lists", "1")
         if (mutation != null) builder.post(mutation.toString().toRequestBody("application/json".toMediaType()))
         val result = http.newCall(builder.build()).execute().use { response ->
             check(response.code !in 300..399, "redirect_rejected")
             val bytes = ByteArrayOutputStream(); val input = response.body?.byteStream() ?: throw SyncFailure("invalid_response")
             val buffer = ByteArray(4096)
             while (true) { val n = input.read(buffer); if (n < 0) break; check(bytes.size() + n <= 1048576, "response_too_large"); bytes.write(buffer, 0, n) }
+            // Too many requests: wait and try again later, like being offline (automatic sync backs off).
+            if (response.code == 429) { offlineCode = "sync_rate_limited"; throw IOException("rate_limited") }
             response.code to JSONObject(bytes.toString("UTF-8"))
         }
         check(result.second.get("protocol") == 1, "unsupported_protocol")
         check(result.second.optString("code") != "library_upgrade_required", "library_upgrade_required")
         check(result.second.optString("code") != "profiles_upgrade_required", "profiles_upgrade_required")
+        check(result.second.optString("code") != "lists_upgrade_required", "lists_upgrade_required")
         if (result.second.optString("code") == "server_generation_changed") { atomic { state.put("blocked", true) }; throw SyncFailure("restored_service") }
         return result
     }
+    private fun seal(entry: JSONObject) {
+        val header = JSONObject().put("serverGeneration", state.getString("generation")).put("mutationId", entry.getString("intentId")).put("operation", entry.getString("operation"))
+            .put("baseRevision", number(entry, "baseRevision")).put("resumeEpoch", number(entry, "epoch"))
+        entry.put("wire", MediaSyncCrypto.seal(keys, owner, header, entry.getJSONObject("payload")))
+    }
+    /**
+     * Sends the outbox in order. Every change is sealed and saved before it is sent, so a retry sends the same bytes
+     * and the service answers it from its receipt. Acknowledgements are saved in batches (every 50, or every 5 seconds on a slow connection; a large state is megabytes, so it is not rewritten per change):
+     * after a crash the unsaved ones are simply sent again and answered from their receipts (#224).
+     */
     private fun flush(): Boolean {
-        while (pending().length() > 0) {
-            val entry = pending().getJSONObject(0); val p = entry.getJSONObject("payload"); val k = key(p)
-            if (map("conflicts").has(k)) return true
-            if (entry.isNull("wire")) atomic {
-                val header = JSONObject().put("serverGeneration", state.getString("generation")).put("mutationId", entry.getString("intentId")).put("operation", entry.getString("operation"))
-                    .put("baseRevision", number(entry, "baseRevision")).put("resumeEpoch", number(entry, "epoch"))
-                entry.put("wire", MediaSyncCrypto.seal(keys, owner, header, p))
-            }
-            val (status, r) = try { request("/v1/mutations", entry.getJSONObject("wire")) } catch (_: IOException) { return false }
-            if (status == 409) { atomic { map("conflicts").put(k, JSONObject().put("revision", r.optLong("revision", -1)).put("code", r.optString("code"))) }; return true }
-            check(status == 200 && r.getString("serverGeneration") == state.getString("generation"), if (status == 401) "unauthorized" else "sync_rejected")
-            val revision = number(r, "revision")
-            atomic {
+        // A change that waits for an earlier change to the same record is sealed once that one is acknowledged.
+        if (list(pending()).any { it.isNull("wire") && it.isNull("predecessor") }) atomic { for (entry in list(pending())) if (entry.isNull("wire") && entry.isNull("predecessor")) seal(entry) }
+        val successor = HashMap<String, JSONObject>()
+        for (entry in list(pending())) if (!entry.isNull("predecessor")) successor[entry.getString("predecessor")] = entry
+        var unsaved = 0; var savedAt = System.currentTimeMillis()
+        try {
+            while (pending().length() > 0) {
+                val entry = pending().getJSONObject(0); val p = entry.getJSONObject("payload"); val k = keyOf(entry)
+                if (map("conflicts").has(k)) return true
+                if (entry.isNull("wire")) { atomic { seal(entry) }; unsaved = 0; savedAt = System.currentTimeMillis() }
+                val (status, r) = try { request("/v1/mutations", entry.getJSONObject("wire")) } catch (_: IOException) { return false }
+                if (status == 409) { atomic { map("conflicts").put(k, JSONObject().put("revision", r.optLong("revision", -1)).put("code", r.optString("code"))) }; unsaved = 0; return true }
+                check(status != 423 || r.optString("code") !in listOf("record_quota", "change_quota"), "record_quota")
+                check(status == 200 && r.getString("serverGeneration") == state.getString("generation"), if (status == 401) "unauthorized" else "sync_rejected")
+                val revision = number(r, "revision")
                 map("remote").put(k, JSONObject().put("payload", p).put("operation", entry.getString("operation")).put("epoch", number(entry, "epoch")).put("revision", revision))
-                val remaining = JSONArray(); for (next in list(pending()).drop(1)) {
-                    if (next.optString("predecessor") == entry.getString("intentId")) next.put("baseRevision", revision).put("predecessor", JSONObject.NULL)
-                    remaining.put(next)
-                }; state.put("pending", remaining)
+                pending().remove(0)
+                successor.remove(entry.getString("intentId"))?.put("baseRevision", revision)?.put("predecessor", JSONObject.NULL)
+                unsaved += 1
+                if (unsaved >= 50 || System.currentTimeMillis() - savedAt >= 5000) { atomic { }; unsaved = 0; savedAt = System.currentTimeMillis() }
             }
-        }
-        return true
+            return true
+        } finally { if (unsaved > 0) atomic { } }
     }
     private fun project(record: JSONObject) {
         val p = record.getJSONObject("payload"); val id = p.getString("id"); val remove = record.getString("operation") == "remove"
@@ -160,6 +194,7 @@ class MediaSyncClient(private val db: AppDatabase, config: JSONObject) {
             return
         }
         if (p.getString("kind") in MediaSyncCrypto.libraryKinds) { check(state.optBoolean("libraryEnabled"), "library_upgrade_required"); library.project(record); return }
+        if (p.getString("kind") in MediaSyncCrypto.listKinds) { check(state.optBoolean("listsEnabled"), "lists_upgrade_required"); lists.project(record); return }
         if (p.getString("kind") == "subscription") {
             val url = "https://www.youtube.com/channel/$id"
             if (remove) { db.subscriptionDAO().deleteSubscription(0, url); profiles.removeChannel(id) }
@@ -204,15 +239,21 @@ class MediaSyncClient(private val db: AppDatabase, config: JSONObject) {
                     for (name in listOf("local", "remote")) for (k in map(name).keys().asSequence().toList()) if (map(name).getJSONObject(k).getJSONObject("payload").getString("kind") == "resume") { map(name).remove(k); map("conflicts").remove(k) }
                     state.put("epoch", epoch)
                 }
+                // Built after an epoch reset dropped old resume changes, so new checkpoints for those videos still apply.
+                val waiting = list(pending()).map { keyOf(it) }.toHashSet()
                 for ((seq, record) in records) {
                     val p = record.getJSONObject("payload"); val k = key(p)
                     if (p.getString("kind") == "resume" && number(record, "epoch") < epoch) continue
                     if ((map("remote").optJSONObject(k)?.optLong("revision", 0) ?: 0) >= seq) continue
                     map("remote").put(k, record)
-                    if (list(pending()).none { key(it.getJSONObject("payload")) == k }) {
+                    if (k !in waiting) {
                         project(record); map("local").put(k, record)
                         if (p.getString("kind") == "history" && record.getString("operation") == "put") {
-                            library.newerHistory(p)?.let { enqueue(it, "put", seq) }
+                            library.newerHistory(p)?.let { enqueue(it, "put", seq); waiting.add(k) }
+                        }
+                        // A search keeps its newest time: send this device's newer time back.
+                        if (p.getString("kind") == "search" && record.getString("operation") == "put") {
+                            lists.newerSearch(p)?.let { enqueue(it, "put", seq); waiting.add(k) }
                         }
                     }
                 }
@@ -233,9 +274,10 @@ class MediaSyncClient(private val db: AppDatabase, config: JSONObject) {
     private fun syncLocked(choice: String?): JSONObject {
         check(!state.getBoolean("blocked"), "restored_service")
         check(choice == null || choice in listOf("keep-local", "use-remote"))
+        checkAccount(); offlineCode = "offline"
         syncBase = JSONObject(map("remote").toString())
         try {
-            atomic { capture() }; if (!flush()) return status().put("code", "offline")
+            atomic { capture() }; if (!flush()) return status().put("code", offlineCode)
             pull()
             if (choice != null) {
                 atomic {
@@ -243,7 +285,7 @@ class MediaSyncClient(private val db: AppDatabase, config: JSONObject) {
                         val remote = map("remote").optJSONObject(k) ?: throw SyncFailure("pull_before_resolution")
                         check(number(remote, "revision") >= map("conflicts").getJSONObject(k).getLong("revision"), "pull_before_resolution")
                         val local = map("local").getJSONObject(k)
-                        state.put("pending", JSONArray(list(pending()).filter { key(it.getJSONObject("payload")) != k })); map("conflicts").remove(k)
+                        state.put("pending", JSONArray(list(pending()).filter { keyOf(it) != k })); map("conflicts").remove(k)
                         if (choice == "use-remote") {
                             project(remote); map("local").put(k, remote)
                             val p = remote.getJSONObject("payload")
@@ -254,12 +296,39 @@ class MediaSyncClient(private val db: AppDatabase, config: JSONObject) {
                         else enqueue(local.getJSONObject("payload"), local.getString("operation"), number(remote, "revision"))
                     }; state.put("baseline", snapshot())
                 }
-                if (!flush()) return status().put("code", "offline")
+                if (!flush()) return status().put("code", offlineCode)
             }
-            if (choice == null && resolveResumeConflicts() > 0 && !flush()) return status().put("code", "offline")
-            if (!flush()) return status().put("code", "offline")
+            if (choice == null && resolveResumeConflicts() > 0 && !flush()) return status().put("code", offlineCode)
+            if (!flush()) return status().put("code", offlineCode)
             atomic { state.put("lastSyncComplete", true).put("lastSyncAt", System.currentTimeMillis()) }; return status()
-        } catch (_: IOException) { return status().put("code", "offline") } finally { syncBase = null }
+        } catch (_: IOException) { return status().put("code", offlineCode) } finally {
+            syncBase = null
+            // Received hidden channels or blocked words apply to the next lists the app loads.
+            if (lists.filtersChanged) try { org.schabi.newpipe.util.ServiceHelper.initServices(appContext) } catch (_: Exception) { }
+        }
+    }
+    /**
+     * Asks the service which account this device belongs to (shown in settings), at most every six hours once known.
+     * A service that answers also understands personal lists, so they switch on with the library (#224). An older
+     * service answers 404 and lists stay off until it is updated. Network errors leave everything as it was.
+     */
+    private fun checkAccount() {
+        if (state.has("account") && state.optBoolean("listsEnabled") && System.currentTimeMillis() - state.optLong("accountCheckedAt", 0) in 0 until 21_600_000L) return
+        val answer = try {
+            val (status, r) = request("/v1/account")
+            if (status == 404) null
+            else {
+                check(status == 200, if (status == 401) "unauthorized" else "invalid_response")
+                val account = r.opt("account"); val device = r.opt("device")
+                check((account == JSONObject.NULL || account is String) && (device == JSONObject.NULL || device is String), "invalid_response")
+                JSONObject().put("account", account).put("device", device)
+            }
+        } catch (e: SyncFailure) { if (e.code == "unauthorized" || e.code == "restored_service") throw e; return }
+        catch (_: IOException) { return } catch (_: JSONException) { return }
+        atomic {
+            if (answer != null) { state.put("account", answer); if (state.optBoolean("libraryEnabled")) state.put("listsEnabled", true) } else state.remove("account")
+            state.put("accountCheckedAt", System.currentTimeMillis())
+        }
     }
     /**
      * A resume conflict means two devices played the same video between syncs. The checkpoint made on
@@ -270,21 +339,27 @@ class MediaSyncClient(private val db: AppDatabase, config: JSONObject) {
     private fun resolveResumeConflicts(): Int {
         var resolved = 0
         atomic {
+            var projected = false
             for (k in map("conflicts").keys().asSequence().toList()) {
                 val local = map("local").optJSONObject(k) ?: continue
-                if (local.getJSONObject("payload").getString("kind") != "resume") continue
+                if (!resolvesItself(local.getJSONObject("payload").getString("kind"))) continue
                 val remote = map("remote").optJSONObject(k) ?: continue
                 if (number(remote, "revision") < map("conflicts").getJSONObject(k).getLong("revision")) continue
-                state.put("pending", JSONArray(list(pending()).filter { key(it.getJSONObject("payload")) != k })); map("conflicts").remove(k)
-                enqueue(local.getJSONObject("payload"), local.getString("operation"), number(remote, "revision"))
+                state.put("pending", JSONArray(list(pending()).filter { keyOf(it) != k })); map("conflicts").remove(k)
+                // Personal lists (#224): the device that changed the entry last wins, except that a search keeps its newest time.
+                if (MediaSyncListRules.useRemote(local.getJSONObject("payload"), local.getString("operation"), remote.getJSONObject("payload"), remote.getString("operation"))) {
+                    project(remote); map("local").put(k, remote); projected = true
+                } else enqueue(local.getJSONObject("payload"), local.getString("operation"), number(remote, "revision"))
                 resolved += 1
             }
+            if (projected) state.put("baseline", snapshot())
         }
         return resolved
     }
-    /** Conflicts that need the user: resume conflicts resolve themselves during a sync. */
+    private fun resolvesItself(kind: String) = kind == "resume" || kind in MediaSyncCrypto.listKinds
+    /** Conflicts that need the user: resume and personal list conflicts resolve themselves during a sync. */
     private fun blockingConflicts() = map("conflicts").keys().asSequence().count { k ->
-        map("local").optJSONObject(k)?.optJSONObject("payload")?.optString("kind") != "resume"
+        !resolvesItself(map("local").optJSONObject(k)?.optJSONObject("payload")?.optString("kind") ?: "")
     }
     fun enableLibrary(): JSONObject = synchronized(LOCK) { reload(); atomic { state.put("libraryEnabled", true) }; status() }
     fun enableProfiles(): JSONObject = synchronized(LOCK) { reload(); atomic { state.put("profilesEnabled", true) }; status() }
@@ -292,8 +367,39 @@ class MediaSyncClient(private val db: AppDatabase, config: JSONObject) {
     fun setAutoSync(on: Boolean): JSONObject = synchronized(LOCK) { reload(); atomic { state.put("autoSync", on); state.remove("needsUser") }; status() }
     fun autoSyncAllowed() = MediaSyncAutoPolicy.shouldRun(state.optBoolean("autoSync", true), state.getBoolean("blocked"), blockingConflicts()) && !state.has("needsUser")
     fun status(): JSONObject = JSONObject().put("enabled", true).put("autoSync", state.optBoolean("autoSync", true)).put("lastSyncAt", state.optLong("lastSyncAt", 0)).put("libraryEnabled", state.optBoolean("libraryEnabled")).put("profilesEnabled", state.optBoolean("profilesEnabled")).put("pending", pending().length()).put("conflicts", map("conflicts").length())
+        .put("listsEnabled", state.optBoolean("listsEnabled")).put("account", state.optJSONObject("account")?.opt("account") ?: JSONObject.NULL).put("deviceName", state.optJSONObject("account")?.opt("device") ?: JSONObject.NULL)
         .put("code", if (state.getBoolean("blocked")) "restored_service" else if (map("conflicts").length() > 0) "conflict" else if (state.has("needsUser")) state.getString("needsUser") else if (pending().length() > 0) "pending" else if (state.optBoolean("lastSyncComplete")) "synced" else "ready")
     companion object {
+        /** Changes waiting to be sent (the service accepts 50,000 records per account). */
+        const val OUTBOX = 20_000
+        /** Only the most recently watched videos (history and saved positions) are offered; one already shared stays shared. */
+        const val HISTORY_WINDOW = 2_000
+        /**
+         * Android reads a database row through a 2 MB window, so a large sync state is saved in parts: row 1 keeps the
+         * small settings (read by savedAuto) and the part count, rows from 1000 the text. No schema change.
+         */
+        private const val PART = 200_000
+        private const val FIRST_PART = 1000
+        /** Header and parts are read in one transaction, so a sync saving meanwhile cannot mix two versions. */
+        fun readState(db: AppDatabase): String? = db.runInTransaction(java.util.concurrent.Callable<String?> {
+            val head = db.mediaSyncStateDAO().read() ?: return@Callable null
+            val parts = try { JSONObject(head).optInt("parts", 0) } catch (_: JSONException) { 0 }
+            if (parts == 0) return@Callable head
+            val body = db.mediaSyncStateDAO().parts(FIRST_PART); check(body.size == parts, "client_state_mismatch")
+            body.joinToString("")
+        })
+        private fun writeState(db: AppDatabase, state: JSONObject) {
+            val body = state.toString(); val dao = db.mediaSyncStateDAO()
+            dao.clearParts(FIRST_PART)
+            if (body.length <= PART) { dao.write(MediaSyncState(body = body)); return }
+            val chunks = body.chunked(PART)
+            chunks.forEachIndexed { i, chunk -> dao.write(MediaSyncState(id = FIRST_PART + i, body = chunk)) }
+            val head = JSONObject().put("parts", chunks.size)
+            for (k in state.keys()) { val v = state.get(k); if (v !is JSONObject && v !is JSONArray) head.put(k, v) }
+            dao.write(MediaSyncState(body = head.toString()))
+        }
+        /** Changes waiting in the outbox, for the library importer's limit. */
+        fun pendingCount(db: AppDatabase): Int = readState(db)?.let { JSONObject(it).optJSONArray("pending")?.length() } ?: 0
         /** One sync at a time per process, whichever client instance (settings or the background worker) runs it. */
         private val LOCK = Any()
         /** Run settings or worker work that must not interleave with a sync (disconnect, enrollment checks). */
