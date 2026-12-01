@@ -232,7 +232,6 @@ class MediaSyncClient(private val db: AppDatabase, config: JSONObject, context: 
             check(if (changes.length() > 0) cursor == last else cursor == high)
             atomic {
                 capture() // Catch edits made while HTTP was in flight, before acknowledging remote revisions.
-                val waiting = list(pending()).map { keyOf(it) }.toHashSet()
                 if (epoch > number(state, "epoch")) {
                     val old = map("baseline")
                     for (k in old.keys().asSequence().toList()) if (old.getJSONObject(k).getString("kind") == "resume") project(JSONObject().put("payload", old.getJSONObject(k)).put("operation", "remove"))
@@ -240,6 +239,8 @@ class MediaSyncClient(private val db: AppDatabase, config: JSONObject, context: 
                     for (name in listOf("local", "remote")) for (k in map(name).keys().asSequence().toList()) if (map(name).getJSONObject(k).getJSONObject("payload").getString("kind") == "resume") { map(name).remove(k); map("conflicts").remove(k) }
                     state.put("epoch", epoch)
                 }
+                // Built after an epoch reset dropped old resume changes, so new checkpoints for those videos still apply.
+                val waiting = list(pending()).map { keyOf(it) }.toHashSet()
                 for ((seq, record) in records) {
                     val p = record.getJSONObject("payload"); val k = key(p)
                     if (p.getString("kind") == "resume" && number(record, "epoch") < epoch) continue
@@ -249,6 +250,10 @@ class MediaSyncClient(private val db: AppDatabase, config: JSONObject, context: 
                         project(record); map("local").put(k, record)
                         if (p.getString("kind") == "history" && record.getString("operation") == "put") {
                             library.newerHistory(p)?.let { enqueue(it, "put", seq); waiting.add(k) }
+                        }
+                        // A search keeps its newest time: send this device's newer time back.
+                        if (p.getString("kind") == "search" && record.getString("operation") == "put") {
+                            lists.newerSearch(p)?.let { enqueue(it, "put", seq); waiting.add(k) }
                         }
                     }
                 }
@@ -375,13 +380,14 @@ class MediaSyncClient(private val db: AppDatabase, config: JSONObject, context: 
          */
         private const val PART = 200_000
         private const val FIRST_PART = 1000
-        fun readState(db: AppDatabase): String? {
-            val head = db.mediaSyncStateDAO().read() ?: return null
+        /** Header and parts are read in one transaction, so a sync saving meanwhile cannot mix two versions. */
+        fun readState(db: AppDatabase): String? = db.runInTransaction(java.util.concurrent.Callable<String?> {
+            val head = db.mediaSyncStateDAO().read() ?: return@Callable null
             val parts = try { JSONObject(head).optInt("parts", 0) } catch (_: JSONException) { 0 }
-            if (parts == 0) return head
+            if (parts == 0) return@Callable head
             val body = db.mediaSyncStateDAO().parts(FIRST_PART); check(body.size == parts, "client_state_mismatch")
-            return body.joinToString("")
-        }
+            body.joinToString("")
+        })
         private fun writeState(db: AppDatabase, state: JSONObject) {
             val body = state.toString(); val dao = db.mediaSyncStateDAO()
             dao.clearParts(FIRST_PART)

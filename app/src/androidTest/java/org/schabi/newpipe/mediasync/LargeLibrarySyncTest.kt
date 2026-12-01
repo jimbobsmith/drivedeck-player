@@ -76,8 +76,8 @@ class LargeLibrarySyncTest {
         prefs.edit().remove(ids).remove(names).remove(words).commit()
         val second = database("dd-large-two.db")
         val clientTwo = MediaSyncClient(second, two, context); clientTwo.enableLibrary()
-        clientTwo.sync() // The first sync learns the service supports lists; the second pulls them.
-        started = SystemClock.elapsedRealtime(); val received = clientTwo.sync()
+        // A fresh device creates its own empty Watch Later, which conflicts with the shared one; take the shared one.
+        started = SystemClock.elapsedRealtime(); clientTwo.sync(); val received = clientTwo.sync("use-remote")
         report("second device", "${received.optString("code")} in ${(SystemClock.elapsedRealtime() - started) / 1000.0} s")
         assertEquals(received.toString(), "synced", received.getString("code"))
         assertEquals(subscriptions, count(second, "SELECT COUNT(*) FROM subscriptions"))

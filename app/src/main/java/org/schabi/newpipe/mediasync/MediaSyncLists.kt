@@ -59,8 +59,32 @@ class MediaSyncLists(private val db: AppDatabase, context: Context) {
         }
     }
     private fun edit(key: String, change: (MutableSet<String>) -> Unit) {
-        val before = set(key); val after = before.toMutableSet(); change(after)
-        if (after != before) { prefs.edit().putStringSet(key, after).commit(); filtersChanged = true }
+        if (FilterSets.update(prefs, key, change)) filtersChanged = true
+    }
+    /** A received search older than this device's: the newer local time to send back, like history. */
+    fun newerSearch(p: JSONObject): JSONObject? {
+        if (p.optString("kind") != "search") return null
+        val latest = db.query("SELECT MAX(creation_date) FROM search_history WHERE service_id=0 AND search=?", arrayOf(p.getString("id"))).use { if (it.moveToFirst() && !it.isNull(0)) it.getLong(0) else 0L }
+        return if (latest > p.getLong("searchedAtMs")) JSONObject(p.toString()).put("searchedAtMs", latest) else null
+    }
+}
+
+/**
+ * Every change to a filter set (the filter screens, "Block channel" and received sync records) goes through here, so
+ * one writer never replaces the set with a stale copy that drops another writer's entry.
+ */
+object FilterSets {
+    private val lock = Any()
+    /** Applies [change] to the current saved set. Returns whether it changed. */
+    @JvmStatic fun update(prefs: SharedPreferences, key: String, change: (MutableSet<String>) -> Unit): Boolean = synchronized(lock) {
+        val before = prefs.getStringSet(key, null)?.toSet() ?: emptySet(); val after = before.toMutableSet(); change(after)
+        if (after == before) return false
+        prefs.edit().putStringSet(key, after).commit(); true
+    }
+    /** Adds and removes entries against the current saved set and returns the saved result. */
+    @JvmStatic fun apply(prefs: SharedPreferences, key: String, added: Collection<String>, removed: Collection<String>): Set<String> = synchronized(lock) {
+        update(prefs, key) { it.removeAll(removed.toSet()); it.addAll(added) }
+        prefs.getStringSet(key, null)?.toSet() ?: emptySet()
     }
 }
 

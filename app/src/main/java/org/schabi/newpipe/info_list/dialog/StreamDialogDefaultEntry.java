@@ -35,9 +35,7 @@ import org.schabi.newpipe.util.external_communication.KoreUtils;
 import org.schabi.newpipe.util.external_communication.ShareUtils;
 
 import java.util.Collections;
-import java.util.HashSet;
 import java.util.Objects;
-import java.util.Set;
 
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
 
@@ -175,14 +173,10 @@ public enum StreamDialogDefaultEntry {
                     String filterKey = appContext.getString(byId
                             ? R.string.filter_by_channel_id_key
                             : R.string.filter_by_channel_key) + "_set";
-                    // Retrieve current filter set or default to empty
-                    Set<String> currentFilters = new HashSet<>(pref.getStringSet(filterKey, new HashSet<>()));
-                    // Add the new channel to the set
-                    currentFilters.add(byId ? channelId : item.getUploaderName());
-                    // Save the updated set back to SharedPreferences
-                    pref.edit()
-                            .putStringSet(filterKey, currentFilters)
-                            .apply();
+                    // Add the channel to the saved set (shared with media sync, see FilterSets)
+                    org.schabi.newpipe.mediasync.FilterSets.apply(pref, filterKey,
+                            Collections.singleton(byId ? channelId : item.getUploaderName()),
+                            Collections.emptySet());
                     ServiceHelper.initServices(appContext);
                     Toast.makeText(
                             appContext, R.string.recaptcha_done_button,

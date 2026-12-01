@@ -35,6 +35,7 @@ public abstract class BaseFilterListActivity extends AppCompatActivity {
     protected RecyclerView recyclerView;
     protected FilterAdapter adapter;
     protected List<String> filterItems = new ArrayList<>();
+    private Set<String> loadedItems = new HashSet<>();
     protected List<String> filteredItems = new ArrayList<>();
     protected SharedPreferences sharedPreferences;
 
@@ -152,13 +153,19 @@ public abstract class BaseFilterListActivity extends AppCompatActivity {
         filterItems.clear();
         Set<String> items = sharedPreferences.getStringSet(getPreferenceKey(), new HashSet<>());
         filterItems.addAll(items);
+        loadedItems = new HashSet<>(items);
     }
 
+    // Saves only what this screen added or removed, so an entry that media sync received while the screen was
+    // open is not dropped by writing back the screen's older copy.
     protected void saveFilterItems() {
-        Set<String> items = new HashSet<>(filterItems);
-        sharedPreferences.edit()
-                .putStringSet(getPreferenceKey(), items)
-                .apply();
+        final Set<String> current = new HashSet<>(filterItems);
+        final Set<String> added = new HashSet<>(current);
+        added.removeAll(loadedItems);
+        final Set<String> removed = new HashSet<>(loadedItems);
+        removed.removeAll(current);
+        loadedItems = new HashSet<>(org.schabi.newpipe.mediasync.FilterSets.apply(
+                sharedPreferences, getPreferenceKey(), added, removed));
         ServiceHelper.initServices(this);
     }
 
