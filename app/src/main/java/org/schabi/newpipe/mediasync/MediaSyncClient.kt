@@ -151,7 +151,7 @@ class MediaSyncClient(private val db: AppDatabase, config: JSONObject, context: 
     }
     /**
      * Sends the outbox in order. Every change is sealed and saved before it is sent, so a retry sends the same bytes
-     * and the service answers it from its receipt. Acknowledgements are saved in batches (every 50, or each second):
+     * and the service answers it from its receipt. Acknowledgements are saved in batches (every 50, or every 5 seconds on a slow connection; a large state is megabytes, so it is not rewritten per change):
      * after a crash the unsaved ones are simply sent again and answered from their receipts (#224).
      */
     private fun flush(): Boolean {
@@ -174,7 +174,7 @@ class MediaSyncClient(private val db: AppDatabase, config: JSONObject, context: 
                 pending().remove(0)
                 successor.remove(entry.getString("intentId"))?.put("baseRevision", revision)?.put("predecessor", JSONObject.NULL)
                 unsaved += 1
-                if (unsaved >= 50 || System.currentTimeMillis() - savedAt >= 1000) { atomic { }; unsaved = 0; savedAt = System.currentTimeMillis() }
+                if (unsaved >= 50 || System.currentTimeMillis() - savedAt >= 5000) { atomic { }; unsaved = 0; savedAt = System.currentTimeMillis() }
             }
             return true
         } finally { if (unsaved > 0) atomic { } }
