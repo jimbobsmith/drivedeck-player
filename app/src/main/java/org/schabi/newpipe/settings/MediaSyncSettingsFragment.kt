@@ -36,7 +36,7 @@ class MediaSyncSettingsFragment : BasePreferenceFragment() {
                         val config = MediaSyncCrypto.unprotect(JSONObject(text), passphrase)
                         val secrets = MediaSyncSecrets(requireContext()); MediaSyncCrypto.check(!secrets.exists(), "disconnect_before_enrollment")
                         val db = NewPipeDatabase.getInstance(requireContext()); MediaSyncCrypto.check(db.mediaSyncStateDAO().read() == null, "disconnect_before_enrollment")
-                        secrets.save(config); MediaSyncClient(db, config).status().also { MediaSyncAuto.install(requireContext()) }
+                        secrets.save(config); MediaSyncClient(db, config, requireContext()).status().also { MediaSyncAuto.install(requireContext()) }
                     }
                 }.show()
         }
@@ -52,7 +52,7 @@ class MediaSyncSettingsFragment : BasePreferenceFragment() {
         findPreference<Preference>("media_sync_auto")!!.setOnPreferenceClickListener {
             if (!busy) perform {
                 val db = NewPipeDatabase.getInstance(requireContext())
-                val result = MediaSyncClient(db, MediaSyncSecrets(requireContext()).load()).setAutoSync(!autoOn)
+                val result = MediaSyncClient(db, MediaSyncSecrets(requireContext()).load(), requireContext()).setAutoSync(!autoOn)
                 if (result.optBoolean("autoSync")) MediaSyncAuto.install(requireContext()) else MediaSyncAuto.cancel(requireContext())
                 result
             }
@@ -64,9 +64,9 @@ class MediaSyncSettingsFragment : BasePreferenceFragment() {
                     perform {
                         val db = NewPipeDatabase.getInstance(requireContext()); val secrets = MediaSyncSecrets(requireContext())
                         if (action == "disconnect") { MediaSyncAuto.cancel(requireContext()); MediaSyncClient.exclusive { db.runInTransaction { db.mediaSyncStateDAO().clear() }; secrets.delete() }; JSONObject().put("enabled", false).put("code", "disconnected") }
-                        else if (action == "library") MediaSyncClient(db, secrets.load()).enableLibrary()
-                        else if (action == "profiles") MediaSyncClient(db, secrets.load()).enableProfiles()
-                        else MediaSyncClient(db, secrets.load()).sync(if (action == "sync") null else action).also { if (it.optString("code") != "offline") try { org.schabi.newpipe.mediasync.MediaSyncHydrator.run(db) } catch (_: Exception) { } }
+                        else if (action == "library") MediaSyncClient(db, secrets.load(), requireContext()).enableLibrary()
+                        else if (action == "profiles") MediaSyncClient(db, secrets.load(), requireContext()).enableProfiles()
+                        else MediaSyncClient(db, secrets.load(), requireContext()).sync(if (action == "sync") null else action).also { if (it.optString("code") != "offline") try { org.schabi.newpipe.mediasync.MediaSyncHydrator.run(db) } catch (_: Exception) { } }
                     }
                 }
                 if (action == "sync") run()
@@ -76,7 +76,7 @@ class MediaSyncSettingsFragment : BasePreferenceFragment() {
         }
         perform {
             val secrets = MediaSyncSecrets(requireContext())
-            if (secrets.exists()) MediaSyncClient(NewPipeDatabase.getInstance(requireContext()), secrets.load()).status()
+            if (secrets.exists()) MediaSyncClient(NewPipeDatabase.getInstance(requireContext()), secrets.load(), requireContext()).status()
             else if (NewPipeDatabase.getInstance(requireContext()).mediaSyncStateDAO().read() != null) JSONObject().put("enabled", true).put("code", "failed")
             else JSONObject().put("enabled", false).put("code", "disconnected")
         }
@@ -98,7 +98,7 @@ class MediaSyncSettingsFragment : BasePreferenceFragment() {
                     val config = MediaSyncConnect.connect(input.first, input.second, input.third)
                     secrets.save(config)
                     // Signing in with a code is the consent to sync everything the portal manages; no further switches.
-                    val client = MediaSyncClient(db, config); client.enableLibrary(); client.enableProfiles()
+                    val client = MediaSyncClient(db, config, requireContext()); client.enableLibrary(); client.enableProfiles()
                     client.status().also { MediaSyncAuto.install(requireContext()) }
                 }
             }.show()
@@ -109,7 +109,7 @@ class MediaSyncSettingsFragment : BasePreferenceFragment() {
         busy = true; for (key in listOf("connect", "import", "sync", "auto", "keep-local", "use-remote", "disconnect", "library", "profiles")) findPreference<Preference>("media_sync_$key")!!.isEnabled = false
         val application = requireActivity().application
         executor.execute {
-            val result = try { operation() } catch (e: Exception) { JSONObject().put("enabled", MediaSyncSecrets(application).exists()).put("code", if (e is org.schabi.newpipe.mediasync.SyncFailure && e.code in listOf("invalid_connect_code", "invalid_code", "invalid_service_address", "verified_transport_required", "invalid_device_label", "rate_limited", "device_quota", "offline", "restored_service", "library_upgrade_required", "profiles_upgrade_required", "profile_not_portable", "playlist_not_portable", "invalid_playlist_name")) e.code else "failed").also { r ->
+            val result = try { operation() } catch (e: Exception) { JSONObject().put("enabled", MediaSyncSecrets(application).exists()).put("code", if (e is org.schabi.newpipe.mediasync.SyncFailure && e.code in listOf("invalid_connect_code", "invalid_code", "invalid_service_address", "verified_transport_required", "invalid_device_label", "rate_limited", "device_quota", "offline", "restored_service", "library_upgrade_required", "profiles_upgrade_required", "profile_not_portable", "playlist_not_portable", "invalid_playlist_name", "lists_upgrade_required", "unsupported_lists_version", "outbox_full", "record_quota")) e.code else "failed").also { r ->
                 // Keep the saved automatic-sync switch and last sync time so a failed action does not change the controls.
                 try { val (auto, last) = MediaSyncClient.savedAuto(NewPipeDatabase.getInstance(application)); r.put("autoSync", auto).put("lastSyncAt", last) } catch (_: Exception) { }
             } }
@@ -126,6 +126,10 @@ class MediaSyncSettingsFragment : BasePreferenceFragment() {
                     "conflict" -> R.string.media_sync_conflict
                     "library_upgrade_required" -> R.string.media_sync_library_upgrade
                     "profiles_upgrade_required" -> R.string.media_sync_profiles_upgrade
+                    "lists_upgrade_required", "unsupported_lists_version" -> R.string.media_sync_lists_upgrade
+                    "sync_rate_limited" -> R.string.media_sync_rate_limited
+                    "outbox_full" -> R.string.media_sync_outbox_full
+                    "record_quota" -> R.string.media_sync_record_quota
                     "profile_not_portable" -> R.string.media_sync_profiles_limit
                     "playlist_not_portable", "invalid_playlist_name" -> R.string.media_sync_library_limit
                     "restored_service" -> R.string.media_sync_restored
@@ -141,6 +145,11 @@ class MediaSyncSettingsFragment : BasePreferenceFragment() {
                 val last = result.optLong("lastSyncAt", 0)
                 val summary = StringBuilder(getString(text))
                 if (enabled) {
+                    // Which platform account this device belongs to, as the service reports it.
+                    val account = result.optString("account").takeIf { !result.isNull("account") && it.isNotEmpty() }
+                    val device = result.optString("deviceName").takeIf { !result.isNull("deviceName") && it.isNotEmpty() }
+                    if (account != null) summary.append(' ').append(if (device != null) getString(R.string.media_sync_signed_in_device, account, device) else getString(R.string.media_sync_signed_in, account))
+                    if (result.optBoolean("libraryEnabled")) summary.append(' ').append(getString(if (result.optBoolean("listsEnabled")) R.string.media_sync_lists_on else R.string.media_sync_lists_waiting))
                     if (last > 0) summary.append(' ').append(getString(R.string.media_sync_last_synced, java.text.DateFormat.getDateTimeInstance().format(java.util.Date(last))))
                     summary.append(' ').append(getString(if (autoOn) R.string.media_sync_auto_on else R.string.media_sync_auto_off))
                 }

@@ -76,7 +76,7 @@ class MediaSyncLibraryTest {
         assertEquals(config.getString("permit"), args.getString("libraryPermit")); config.remove("permit")
         val db = Room.databaseBuilder(context, AppDatabase::class.java, name).allowMainThreadQueries().build()
         db.withDatabase {
-            val client = MediaSyncClient(db, config); client.enableLibrary(); val lib = MediaSyncLibrary(db)
+            val client = MediaSyncClient(db, config, context); client.enableLibrary(); val lib = MediaSyncLibrary(db)
             val id = "11111111-1111-4111-8111-111111111111"
             when (args.getString("libraryPhase")) {
                 "receive" -> {

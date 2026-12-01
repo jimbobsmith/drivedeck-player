@@ -92,7 +92,7 @@ class RealAppSyncE2ETest {
             assertNull(db.mediaSyncStateDAO().read())
             secrets.save(config)
         }
-        val client = MediaSyncClient(db, secrets.load())
+        val client = MediaSyncClient(db, secrets.load(), context)
         client.enableProfiles()
         val started = SystemClock.elapsedRealtime()
         val result: JSONObject

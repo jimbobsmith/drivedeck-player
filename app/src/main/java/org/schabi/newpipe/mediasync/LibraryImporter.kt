@@ -41,8 +41,7 @@ class LibraryImporter(private val db: AppDatabase) {
     fun preview(records: List<JSONObject>): List<JSONObject> = db.runInTransaction(java.util.concurrent.Callable { plan(records) })
     fun commit(records: List<JSONObject>): List<JSONObject> = db.runInTransaction(java.util.concurrent.Callable {
         val changes = plan(records)
-        val clientState = db.mediaSyncStateDAO().read()?.let { JSONObject(it) }
-        if (clientState != null) require((clientState.optJSONArray("pending")?.length() ?: 0) + changes.size <= 1000) { "outbox_full" }
+        if (db.mediaSyncStateDAO().read() != null) require(MediaSyncClient.pendingCount(db) + changes.size <= MediaSyncClient.OUTBOX) { "outbox_full" }
         val order = mapOf("subscription" to 0, "profile" to 1, "profile-member" to 2, "playlist" to 3, "watch-later" to 3, "history" to 4, "resume" to 5)
         val profiles = MediaSyncProfiles(db); val library = MediaSyncLibrary(db)
         for (p in changes.sortedBy { order[it.getString("kind")] ?: 10 }) {

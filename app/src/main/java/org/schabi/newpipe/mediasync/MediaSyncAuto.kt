@@ -3,7 +3,9 @@ package org.schabi.newpipe.mediasync
 import android.app.Activity
 import android.app.Application
 import android.content.Context
+import android.content.SharedPreferences
 import android.os.Bundle
+import androidx.preference.PreferenceManager
 import androidx.room.InvalidationTracker
 import androidx.work.BackoffPolicy
 import androidx.work.Constraints
@@ -16,6 +18,7 @@ import androidx.work.WorkManager
 import androidx.work.Worker
 import androidx.work.WorkerParameters
 import org.schabi.newpipe.NewPipeDatabase
+import org.schabi.newpipe.R
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
@@ -25,7 +28,7 @@ object MediaSyncAutoPolicy {
     fun shouldRun(autoSync: Boolean, blocked: Boolean, conflicts: Int) = autoSync && !blocked && conflicts == 0
 
     /** WorkManager retries with back-off while the service is unreachable; other results are final for this run. */
-    fun retry(code: String) = code == "offline"
+    fun retry(code: String) = code == "offline" || code == "sync_rate_limited"
 
     /** Seconds after the app comes to the front before it pulls, and how recent a sync makes that unnecessary. */
     const val FOREGROUND_DELAY_SECONDS = 2L
@@ -48,6 +51,8 @@ object MediaSyncAuto {
     private val network = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
     private val io = Executors.newSingleThreadExecutor()
     @Volatile private var observer: InvalidationTracker.Observer? = null
+    /** Kept here: SharedPreferences holds its listeners weakly. */
+    @Volatile private var filterListener: SharedPreferences.OnSharedPreferenceChangeListener? = null
 
     /** Called from App.onCreate and after sign-in or resuming. Does nothing without an enrollment. */
     @JvmStatic fun install(context: Context) {
@@ -112,6 +117,7 @@ object MediaSyncAuto {
             try {
                 val work = WorkManager.getInstance(app); work.cancelUniqueWork(PERIODIC); work.cancelUniqueWork(SOON)
                 observer?.let { NewPipeDatabase.getInstance(app).invalidationTracker.removeObserver(it) }; observer = null
+                filterListener?.let { PreferenceManager.getDefaultSharedPreferences(app).unregisterOnSharedPreferenceChangeListener(it) }; filterListener = null
             } catch (_: Exception) { /* nothing scheduled */ }
         }
     }
@@ -119,11 +125,15 @@ object MediaSyncAuto {
     private fun watchLocalChanges(app: Context) {
         if (observer != null) return
         // Tables the sync adapters read. dd_media_sync itself is excluded so a sync does not trigger another.
-        val tables = arrayOf("subscriptions", "streams", "stream_state", "stream_history", "playlists", "playlist_stream_join", "feed_group", "feed_group_subscription_join")
+        val tables = arrayOf("subscriptions", "streams", "stream_state", "stream_history", "playlists", "playlist_stream_join", "feed_group", "feed_group_subscription_join", "search_history")
         val next = object : InvalidationTracker.Observer(tables) {
             override fun onInvalidated(changed: Set<String>) { syncSoon(app) }
         }
         NewPipeDatabase.getInstance(app).invalidationTracker.addObserver(next); observer = next
+        // Hidden channels and blocked words live in settings, not in the database (#224).
+        val filters = listOf(R.string.filter_by_channel_id_key, R.string.filter_by_channel_key, R.string.filter_by_keyword_key).map { app.getString(it) + "_set" }.toSet()
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key -> if (key in filters) syncSoon(app) }
+        PreferenceManager.getDefaultSharedPreferences(app).registerOnSharedPreferenceChangeListener(listener); filterListener = listener
     }
 }
 
@@ -135,7 +145,7 @@ class MediaSyncWorker(context: Context, params: WorkerParameters) : Worker(conte
             // behind a disconnect finds no enrollment and stops instead of recreating the cleared state.
             val result = MediaSyncClient.exclusive {
                 if (!secrets.exists()) null
-                else MediaSyncClient(NewPipeDatabase.getInstance(applicationContext), secrets.load()).syncIfAllowed()
+                else MediaSyncClient(NewPipeDatabase.getInstance(applicationContext), secrets.load(), applicationContext).syncIfAllowed()
             }
             if (result != null && !MediaSyncAutoPolicy.retry(result.optString("code"))) {
                 // Cosmetic and outside the sync lock: titles for videos that arrived as bare IDs.

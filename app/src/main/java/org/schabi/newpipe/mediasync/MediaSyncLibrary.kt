@@ -20,12 +20,11 @@ class MediaSyncLibrary(private val db: AppDatabase) {
         if (uid < 1 || !exists(uid)) { uid = db.playlistDAO().insert(PlaylistEntity("Watch Later (synced)", "", 0)); map.put("watch-later", uid); save(map) }
         return uid
     }
-    fun snapshot(): List<JSONObject> {
+    fun snapshot(window: Int = Int.MAX_VALUE, known: (JSONObject) -> Boolean = { false }): List<JSONObject> {
         val map = mapping(); val watchUid = ensureWatch(map); val result = mutableListOf<JSONObject>()
-        db.query("SELECT uid,name FROM playlists LIMIT 5001", null).use { c ->
-            var count = 0
+        db.query("SELECT uid,name FROM playlists", null).use { c ->
             while (c.moveToNext()) {
-                check(++count <= 5000, "library_limit"); val uid = c.getLong(0)
+                val uid = c.getLong(0)
                 val id = if (uid == watchUid) "watch-later" else map.keys().asSequence().firstOrNull { it != "watch-later" && map.optLong(it, -1) == uid } ?: UUID.randomUUID().toString().also { map.put(it, uid); save(map) }
                 val items = JSONArray()
                 db.query("SELECT s.service_id,s.url FROM playlist_stream_join j JOIN streams s ON s.uid=j.stream_id WHERE j.playlist_id=? ORDER BY j.join_index LIMIT 201", arrayOf(uid)).use { rows ->
@@ -39,16 +38,16 @@ class MediaSyncLibrary(private val db: AppDatabase) {
                 result.add(MediaSyncCrypto.validatePayload(p))
             }
         }
-        db.query("SELECT s.url,MAX(h.access_date) FROM streams s JOIN stream_history h ON s.uid=h.stream_id WHERE s.service_id=0 GROUP BY s.uid LIMIT 5001", null).use { c ->
-            var count = 0
+        // Newest first. Only the newest [window] videos are offered; an older one stays shared if it already was (#224).
+        val history = mutableListOf<JSONObject>()
+        db.query("SELECT s.url,MAX(h.access_date) AS t FROM streams s JOIN stream_history h ON s.uid=h.stream_id WHERE s.service_id=0 GROUP BY s.uid ORDER BY t DESC", null).use { c ->
             while (c.moveToNext()) {
-                check(++count <= 5000, "library_limit")
                 val id = Regex("https://www\\.youtube\\.com/watch\\?v=([A-Za-z0-9_-]{11})").matchEntire(c.getString(0))?.groupValues?.get(1) ?: continue
                 if (c.getLong(1) <= 0) continue
-                result.add(MediaSyncCrypto.validatePayload(JSONObject().put("kind", "history").put("provider", "youtube").put("version", 2).put("id", id).put("watchedAtMs", c.getLong(1))))
+                history.add(MediaSyncCrypto.validatePayload(JSONObject().put("kind", "history").put("provider", "youtube").put("version", 2).put("id", id).put("watchedAtMs", c.getLong(1))))
             }
         }
-        return result
+        return result + MediaSyncListRules.window(history, window, known)
     }
     private fun stream(id: String): Long {
         val url = "https://www.youtube.com/watch?v=$id"

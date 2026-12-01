@@ -38,3 +38,7 @@ See `docs/foundation/RESULTS.md` for measured outcomes and remaining gates. A ch
 ## Cross-app library imports (#38)
 
 Import implementation is integrated via PR39 at `bd235bd76c03`. The dated candidate receipts are historical. Three isolated Room import tests passed; browser and desktop UI evidence are separate. [Integration qualification](media-sync/INTEGRATION_20261029.md) distinguishes combined-source compile/unit checks from the original runtime campaign. Import Activity orientation, personal libraries/provider metadata, nonempty cross-app playlist/Watch Later, NAS and release gates remain open. No personal target was selected.
+
+## Real-size libraries and personal lists (#61, platform #224)
+
+Outbox 20,000 and no per-kind 5,000 caps; newest 2,000 watched videos and saved positions offered (shared ones stay, position 0 not offered); batched saves and state saved in parts; version 4 search history, hidden channels and blocked words; "Signed in as" from `/v1/account`; 429 retries. Unit tests cover list records and rules; `LargeLibrarySyncTest` is the emulator evidence. Needs the platform #224 service on DeathStar and the DD FreeTube update together (lists add an upgrade barrier). Physical-device check open. See [media sync README](media-sync/README.md#real-size-libraries-and-personal-lists-platform-224).
