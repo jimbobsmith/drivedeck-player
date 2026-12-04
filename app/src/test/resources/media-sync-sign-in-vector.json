@@ -1,0 +1,30 @@
+{
+  "note": "Derived with node:crypto pbkdf2Sync/hkdfSync/aes-256-gcm independently of web/sign-in.mjs. Every client must reproduce these exactly.",
+  "username": "jrsmith",
+  "password": "Café horse battery ✓",
+  "passwordNfcHex": "436166c3a920686f727365206261747465727920e29c93",
+  "iterations": 600000,
+  "masterKey": "yozKtfJcUIZj1u724c7WdGajn60MpptlI_7Mr40ADXk",
+  "authenticator": "7p7Efx0nazpTzqdRwYeAn6f1xXZ1AMafJbjZoB8jal0",
+  "accountKeyWrapKey": "LSJp9sHmpbQxY5VCb9L25IGTySZM95pWj0cYB7r0WUc",
+  "userId": "6f0d9a5e-3c1b-4d2a-9e8f-0123456789ab",
+  "accountKey": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+  "nonce": "a0a1a2a3a4a5a6a7a8a9aaab",
+  "wrappedAccountKey": "oKGio6SlpqeoqaqrZFzLfS5qeGxIZKM2oCyv3tV17w5NemnJQIW4IG7vZaPb0AJjhbKFMGoLsfvDP1aC",
+  "services": {
+    "media-sync": {
+      "vaultKey": "HURzqMDRL0qEWK2NYh9vzGTv9zGQs-WPSDN5UZhB7Lg",
+      "ownerId": "0b5c8f1e-7a2d-4c3b-8e9f-abcdef012345",
+      "nonce": "a0a1a2a3a4a5a6a7a8a9aaab",
+      "plaintext": "{\"encryptionKey\":\"ZW5jcnlwdGlvbi1rZXktZm9yLXRlc3QtdmVjdG9yLTMy\",\"routingKey\":\"cm91dGluZy1rZXktZm9yLXRlc3QtdmVjdG9yLTMyYnl0ZQ\"}",
+      "vault": "oKGio6SlpqeoqaqrReHhhCDQJfc2EwBOn0ZGmtL4UIgDElL-ob0hTki8iPiDsG-OLxqoALws_PpZl8uqK66HUrkhpjLQAV6k8tj8mzK7y6DXnFC0bB43jyv4ImFAoii0HHjrsVk5GZ-uJhRHshmNxn2zuIc-yb6QD2di3HvTa-6U1AeCQWbAwp5hxzhhoOsX3Ww9CIDxXeIHsg"
+    },
+    "workspaces-sync": {
+      "vaultKey": "xi_O2wLJ89NIGoV9TfS9xKV2R2dYKLAw8xCzYP_-994",
+      "ownerId": "0b5c8f1e-7a2d-4c3b-8e9f-abcdef012345",
+      "nonce": "a0a1a2a3a4a5a6a7a8a9aaab",
+      "plaintext": "{\"encryptionKey\":\"ZW5jcnlwdGlvbi1rZXktZm9yLXRlc3QtdmVjdG9yLTMy\",\"routingKey\":\"cm91dGluZy1rZXktZm9yLXRlc3QtdmVjdG9yLTMyYnl0ZQ\"}",
+      "vault": "oKGio6SlpqeoqaqrKXSI7KrWvtVq9rz2mkAUpB8CUOjshNimErVCg8zcPZBz2GNia55YG8mU-Kb4KAcxX30uK71dJlUqG-quSMxgzjv9lPK2C1_ocy9n3WdiGM8FhaE7LfOaBV2CxgT3gAK57YPFsGMlM3J9AFc9YbKmnrFrS8-5NgvpCLNUAG5jIeZOrw0ZRAXjSWgt56jlCg"
+    }
+  }
+}

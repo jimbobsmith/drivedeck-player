@@ -2,6 +2,19 @@
 <resources>
     <string name="media_sync_title">Personal media sync</string>
     <string name="media_sync_description">Optional sync of YouTube subscriptions, playlists, watch history, resume positions, search history, hidden channels and blocked words with your DriveDeck sync service, automatically in the background. Playback and DD control remain local.</string>
+    <string name="media_sync_account">Sign in with your DriveDeck account</string>
+    <string name="media_sync_account_summary">Enter the sync service address and your DriveDeck username and password. Your password is turned into keys on this phone and never sent, so the server cannot read your library. Signing in syncs your whole library automatically in the background.</string>
+    <string name="media_sync_username">Username</string>
+    <string name="media_sync_password">Password</string>
+    <string name="media_sync_register">Create an account</string>
+    <string name="media_sync_register_summary">Opens the DriveDeck sign-up page of your sync service in the browser. Come back here and sign in once your account is ready.</string>
+    <string name="media_sync_register_open">Open sign-up page</string>
+    <string name="media_sync_wrong_password">The username or password is not right.</string>
+    <string name="media_sync_account_locked">Too many wrong passwords. Wait 15 minutes, then try again.</string>
+    <string name="media_sync_sign_in_on_site_first">Sign in once on the DriveDeck site to update your account, then sign in here.</string>
+    <string name="media_sync_choose_password_first">An admin set a temporary password for you. Choose your own on the DriveDeck account page, then sign in here.</string>
+    <string name="media_sync_unlock_on_portal_first">Open your library on the sync service page once (it asks for your recovery file), then sign in here. After that your password is enough.</string>
+    <string name="media_sync_username_invalid">Usernames are 3 to 64 lowercase letters, digits, dots, dashes or underscores.</string>
     <string name="media_sync_connect">Sign in with a code</string>
     <string name="media_sync_connect_summary">In your sync portal, select Connect a device. Enter the service address and the one-time code it shows. The code works once and expires after 10 minutes. Signing in also syncs playlists, Watch Later, watch history, subscription profiles, search history, hidden channels and blocked words, and syncs automatically in the background.</string>
     <string name="media_sync_address">Service address (https://…)</string>
