@@ -51,10 +51,10 @@ class MediaSyncSignInTest {
     }
 
     /** A small stand-in for the platform's /v1/sign-in, /v1/account-key and /v1/vault (#246), answered by an interceptor. */
-    private class Fake(val password: String = "sam long password", val legacy: Boolean = false, val mustChange: Boolean = false, val hasRecords: Boolean = false, var keyFingerprint: String? = null) {
+    private class Fake(val password: String = "sam long password", val legacy: Boolean = false, val mustChange: Boolean = false, val hasRecords: Boolean = false, var keyFingerprint: String? = null, val beforeVaultPut: (Fake) -> Pair<Int, JSONObject>? = { null }) {
         val userId = UUID.randomUUID().toString(); val ownerId = UUID.randomUUID().toString()
         var wrappedAccountKey: String? = null; var vault: JSONObject? = null
-        val devices = mutableListOf<String>(); val bodies = mutableListOf<String>()
+        val devices = mutableListOf<String>(); val deviceIds = mutableListOf<String>(); val signedOut = mutableListOf<String>(); val bodies = mutableListOf<String>()
         private val authenticator = MediaSyncSignIn.secrets("sam", password).authenticator
         private fun info() = JSONObject().put("protocol", 1)
             .put("account", JSONObject().put("id", userId).put("scheme", if (legacy) "legacy" else "prehash").put("mustChangePassword", mustChange).put("wrappedAccountKey", wrappedAccountKey ?: JSONObject.NULL))
@@ -67,6 +67,7 @@ class MediaSyncSignInTest {
                 devices += body.getString("label")
                 val credential = JSONObject().put("protocol", 1).put("ownerId", ownerId).put("deviceId", UUID.randomUUID().toString())
                     .put("token", MediaSyncConnect.encode(MediaSyncCrypto.bytes(32))).put("serverGeneration", UUID.randomUUID().toString())
+                deviceIds += credential.getString("deviceId")
                 return 200 to info().put("credential", credential)
             }
             if (auth == null || !auth.matches(Regex("Bearer [0-9a-f-]{36}\\.[A-Za-z0-9_-]{43}"))) return 401 to JSONObject().put("code", "unauthorized")
@@ -75,7 +76,9 @@ class MediaSyncSignInTest {
                 wrappedAccountKey = body!!.getString("wrappedAccountKey"); return 200 to info()
             }
             if (path == "/v1/vault" && method == "GET") return 200 to info()
+            if (path == "/v1/device" && method == "DELETE") { signedOut += auth.substring(7, 43); return 200 to JSONObject().put("protocol", 1).put("result", "signed_out") }
             if (path == "/v1/vault" && method == "PUT") {
+                beforeVaultPut(this)?.let { return it }
                 val replaces = if (body!!.isNull("replaces")) null else body.getString("replaces")
                 if (vault?.getString("wrapped") != replaces) return 409 to JSONObject().put("code", "vault_changed")
                 val next = body.getJSONObject("vault")
@@ -107,7 +110,7 @@ class MediaSyncSignInTest {
         assertEquals(fake.keyFingerprint, MediaSyncSignIn.keyFingerprint(first.getJSONObject("keys")))
         val second = MediaSyncSignIn.signIn(address, "sam", "sam long password", "Tablet", fake.http)
         assertEquals(first.getJSONObject("keys").toString(), second.getJSONObject("keys").toString())
-        assertEquals(listOf("Phone", "Tablet"), fake.devices)
+        assertEquals(listOf("Phone", "Tablet"), fake.devices); assertEquals(emptyList<String>(), fake.signedOut)
         assertEquals("invalid_credentials", failure { MediaSyncSignIn.signIn(address, "sam", "not the password", "X", fake.http) })
     }
 
@@ -118,5 +121,31 @@ class MediaSyncSignInTest {
         assertEquals("library_needs_unlock", failure { MediaSyncSignIn.signIn(address, "sam", "sam long password", "Phone", old.http) })
         assertNull("nothing is stored for a library this phone cannot open", old.vault)
         assertEquals("invalid_service_address", failure { MediaSyncSignIn.signIn("sync.example.test", "sam", "sam long password", "Phone", old.http) })
+    }
+
+    @Test fun aSignInThatFailsAfterTheDeviceWasMadeSignsThatDeviceOut() {
+        val dropped = Fake(beforeVaultPut = { 503 to JSONObject().put("code", "unavailable") })
+        assertEquals("unavailable", failure { MediaSyncSignIn.signIn(address, "sam", "sam long password", "Phone", dropped.http) })
+        assertEquals(dropped.deviceIds, dropped.signedOut)
+        val temporary = Fake(mustChange = true)
+        assertEquals("password_change_required", failure { MediaSyncSignIn.signIn(address, "sam", "sam long password", "Phone", temporary.http) })
+        assertEquals(temporary.deviceIds, temporary.signedOut)
+    }
+
+    @Test fun twoPhonesSigningInToANewLibraryAtOnceEndUpWithTheSameKeys() {
+        var winner: JSONObject? = null
+        // Just before this phone stores its vault, another one with the same account key stores its own.
+        val fake = Fake(beforeVaultPut = { f ->
+            if (winner == null) {
+                val accountKey = MediaSyncSignIn.unwrapAccountKey(MediaSyncSignIn.secrets("sam", f.password).master, f.userId, f.wrappedAccountKey!!)
+                val keys = JSONObject().put("encryptionKey", e(MediaSyncCrypto.bytes(32))).put("routingKey", e(MediaSyncCrypto.bytes(32)))
+                f.vault = JSONObject().put("v", 1).put("fingerprint", MediaSyncSignIn.keyFingerprint(keys)).put("wrapped", MediaSyncSignIn.sealVault(accountKey, f.ownerId, keys))
+                f.keyFingerprint = f.vault!!.getString("fingerprint"); winner = keys
+            }
+            null
+        })
+        val config = MediaSyncSignIn.signIn(address, "sam", "sam long password", "Phone", fake.http)
+        for (k in listOf("encryptionKey", "routingKey")) assertEquals(winner!!.getString(k), config.getJSONObject("keys").getString(k))
+        assertEquals(emptyList<String>(), fake.signedOut)
     }
 }

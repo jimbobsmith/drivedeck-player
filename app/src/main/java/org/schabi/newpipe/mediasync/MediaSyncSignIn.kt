@@ -124,40 +124,53 @@ object MediaSyncSignIn {
             } catch (_: Exception) { false }
             if (!valid) fail("invalid_response")
             val ownerId = credential.getString("ownerId"); val token = "${credential.getString("deviceId")}.${credential.getString("token")}"
-            var info = answer
-            var account = info.optJSONObject("account") ?: fail("invalid_response")
-            if (account.optBoolean("mustChangePassword")) fail("password_change_required")
-            val userId = account.text("id") ?: fail("invalid_response")
-            val accountKey: ByteArray
-            val wrapped = account.text("wrappedAccountKey")
-            if (wrapped != null) accountKey = unwrapAccountKey(secrets.master, userId, wrapped)
-            else {
-                val made = MediaSyncCrypto.bytes(32)
-                accountKey = try {
-                    info = request(http, origin, "PUT", "/v1/account-key", JSONObject().put("protocol", 1).put("wrappedAccountKey", wrapAccountKey(secrets.master, userId, made)), token)
-                    made
-                } catch (e: SyncFailure) {
-                    // Another device made it at the same moment: use that one.
-                    if (e.code != "account_key_exists") throw e
-                    info = request(http, origin, "GET", "/v1/vault", token = token)
-                    account = info.optJSONObject("account") ?: fail("invalid_response")
-                    unwrapAccountKey(secrets.master, account.text("id") ?: fail("invalid_response"), account.text("wrappedAccountKey") ?: fail("invalid_response"))
-                }
+            val keys = try { libraryKeys(http, origin, token, secrets.master, ownerId, answer) } catch (e: Exception) {
+                // The device exists but cannot sync: sign it out, so a failed attempt leaves no working credential.
+                try { request(http, origin, "DELETE", "/v1/device", token = token) } catch (_: Exception) { }
+                throw e
             }
-            val vault = if (info.isNull("vault")) null else info.optJSONObject("vault")
-            val keys: JSONObject
-            if (vault != null) {
-                keys = openVault(accountKey, ownerId, vault.text("wrapped") ?: fail("vault_unreadable"))
-                if (keyFingerprint(keys) != vault.text("fingerprint")) fail("vault_unreadable")
-            } else if (info.text("keyFingerprint") == null && !info.optBoolean("hasRecords")) {
-                // A new, empty library: its keys are made here and stored sealed before anything syncs.
-                keys = JSONObject().put("encryptionKey", MediaSyncConnect.encode(MediaSyncCrypto.bytes(32))).put("routingKey", MediaSyncConnect.encode(MediaSyncCrypto.bytes(32)))
-                val sealed = JSONObject().put("v", 1).put("fingerprint", keyFingerprint(keys)).put("wrapped", sealVault(accountKey, ownerId, keys))
-                request(http, origin, "PUT", "/v1/vault", JSONObject().put("protocol", 1).put("vault", sealed).put("replaces", JSONObject.NULL), token)
-            } else fail("library_needs_unlock")
-            accountKey.fill(0)
             return JSONObject().put("schema", MediaSyncCrypto.SCHEMA).put("endpoint", "$origin/").put("credential", credential).put("keys", keys)
         } finally { secrets.master.fill(0) }
+    }
+
+    /** The account key, then the library keys from the vault (or new ones for an empty library). */
+    private fun libraryKeys(http: OkHttpClient, origin: String, token: String, master: ByteArray, ownerId: String, answer: JSONObject): JSONObject {
+        var info = answer
+        var account = info.optJSONObject("account") ?: fail("invalid_response")
+        if (account.optBoolean("mustChangePassword")) fail("password_change_required")
+        val userId = account.text("id") ?: fail("invalid_response")
+        val wrapped = account.text("wrappedAccountKey")
+        val accountKey = if (wrapped != null) unwrapAccountKey(master, userId, wrapped) else {
+            val made = MediaSyncCrypto.bytes(32)
+            try {
+                info = request(http, origin, "PUT", "/v1/account-key", JSONObject().put("protocol", 1).put("wrappedAccountKey", wrapAccountKey(master, userId, made)), token)
+                made
+            } catch (e: SyncFailure) {
+                // Another device made it at the same moment: use that one.
+                if (e.code != "account_key_exists") throw e
+                info = request(http, origin, "GET", "/v1/vault", token = token)
+                account = info.optJSONObject("account") ?: fail("invalid_response")
+                unwrapAccountKey(master, account.text("id") ?: fail("invalid_response"), account.text("wrappedAccountKey") ?: fail("invalid_response"))
+            }
+        }
+        try {
+            fun vaultOf(value: JSONObject) = if (value.isNull("vault")) null else value.optJSONObject("vault")
+            fun open(vault: JSONObject) = openVault(accountKey, ownerId, vault.text("wrapped") ?: fail("vault_unreadable"))
+                .also { if (keyFingerprint(it) != vault.text("fingerprint")) fail("vault_unreadable") }
+            val vault = vaultOf(info)
+            if (vault != null) return open(vault)
+            if (info.text("keyFingerprint") != null || info.optBoolean("hasRecords")) fail("library_needs_unlock")
+            // A new, empty library: its keys are made here and stored sealed before anything syncs.
+            val keys = JSONObject().put("encryptionKey", MediaSyncConnect.encode(MediaSyncCrypto.bytes(32))).put("routingKey", MediaSyncConnect.encode(MediaSyncCrypto.bytes(32)))
+            val sealed = JSONObject().put("v", 1).put("fingerprint", keyFingerprint(keys)).put("wrapped", sealVault(accountKey, ownerId, keys))
+            return try {
+                request(http, origin, "PUT", "/v1/vault", JSONObject().put("protocol", 1).put("vault", sealed).put("replaces", JSONObject.NULL), token); keys
+            } catch (e: SyncFailure) {
+                // Another device stored its vault first: use that one.
+                if (e.code != "vault_changed") throw e
+                open(vaultOf(request(http, origin, "GET", "/v1/vault", token = token)) ?: throw e)
+            }
+        } finally { accountKey.fill(0) }
     }
 
     /** Where to create an account: the DriveDeck site on the same host as the sync service. */
