@@ -277,19 +277,21 @@ class MediaSyncClient(private val db: AppDatabase, config: JSONObject, context: 
         // inboxRevision is a plain value, so it is in the small head row that hasInbox reads.
         state.put("inbox", JSONObject().put("payload", p).put("revision", seq)).put("inboxRevision", seq)
     }
-    /** The video sent to this device and not yet answered, or null. */
-    fun inbox(): JSONObject? = synchronized(LOCK) { reload(); state.optJSONObject("inbox")?.getJSONObject("payload") }
+    /** The send waiting for this device and not yet answered ({payload, revision}), or null. */
+    fun inbox(): JSONObject? = synchronized(LOCK) { reload(); state.optJSONObject("inbox")?.let { JSONObject(it.toString()) } }
     /**
      * The user answered the send (played it or chose Not now): it is not offered again, and its record is removed from
      * the service so other devices see the inbox empty. A removal that fails is tried again after the next sync; one
-     * refused because a newer send arrived meanwhile leaves that newer one to be offered.
+     * refused because a newer send arrived meanwhile leaves that newer one to be offered. Only the send that was shown
+     * (its revision) is answered: if a newer one replaced it meanwhile, that one stays to be offered next.
      */
-    fun answerSend(): JSONObject? = synchronized(LOCK) {
+    fun answerSend(revision: Long): Boolean = synchronized(LOCK) {
         reload()
-        val inbox = state.optJSONObject("inbox") ?: return null
+        val inbox = state.optJSONObject("inbox") ?: return false
+        if (number(inbox, "revision") != revision) return false
         atomic { state.remove("inbox"); state.remove("inboxRevision"); state.put("sendAnswered", number(inbox, "revision")).put("sendRemoval", inbox) }
         removeAnsweredSend()
-        inbox.getJSONObject("payload")
+        true
     }
     private fun removeAnsweredSend() {
         val removal = state.optJSONObject("sendRemoval") ?: return

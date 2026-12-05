@@ -12,7 +12,9 @@ import org.schabi.newpipe.NewPipeDatabase
 import org.schabi.newpipe.R
 import org.schabi.newpipe.database.stream.model.StreamEntity
 import org.schabi.newpipe.database.stream.model.StreamStateEntity
+import org.schabi.newpipe.extractor.stream.StreamInfoItem
 import org.schabi.newpipe.extractor.stream.StreamType
+import org.schabi.newpipe.player.playqueue.SinglePlayQueue
 import org.schabi.newpipe.util.NavigationHelper
 import java.lang.ref.WeakReference
 import java.util.concurrent.Executors
@@ -41,7 +43,8 @@ object MediaSyncSendRules {
 /**
  * Send to (platform #250): a video another device sent here is offered as soon as the app is in front: a dialog
  * with Play (selected, so one remote click plays it) and Not now. Sync itself never starts playback; only Play
- * does. Either answer removes the send. While the app is in front, the service is asked every POLL_MS whether
+ * does, at the sent position, whatever the autoplay setting says. Either answer removes the send; Back or leaving
+ * the screen keeps it to be offered again. While the app is in front, the service is asked every POLL_MS whether
  * anything changed, so a send arrives within seconds; in the background the usual 15-minute sync picks it up.
  */
 object MediaSyncSends {
@@ -49,6 +52,7 @@ object MediaSyncSends {
     private val main = Handler(Looper.getMainLooper())
     @Volatile private var resumed: WeakReference<Activity>? = null
     @Volatile private var showing: AlertDialog? = null
+    @Volatile private var showingOn: WeakReference<Activity>? = null
     private var started = 0
     private var installed = false
 
@@ -67,7 +71,11 @@ object MediaSyncSends {
             override fun onActivityStarted(activity: Activity) { if (started++ == 0) main.postDelayed(poll, MediaSyncSendRules.POLL_MS) }
             override fun onActivityStopped(activity: Activity) { if (started > 0) started--; if (started == 0) main.removeCallbacks(poll) }
             override fun onActivityResumed(activity: Activity) { resumed = WeakReference(activity); offer(app) }
-            override fun onActivityPaused(activity: Activity) { if (resumed?.get() === activity) resumed = null }
+            override fun onActivityPaused(activity: Activity) {
+                if (resumed?.get() === activity) resumed = null
+                // Not answered: the next activity in front offers it again.
+                if (showingOn?.get() === activity) { try { showing?.dismiss() } catch (_: Exception) { }; showing = null; showingOn = null }
+            }
             override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {}
             override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) {}
             override fun onActivityDestroyed(activity: Activity) {}
@@ -90,42 +98,49 @@ object MediaSyncSends {
         return MediaSyncClient(db, MediaSyncSecrets(app).load(), app)
     }
 
-    private fun show(app: Context, send: JSONObject) {
+    private fun show(app: Context, inbox: JSONObject) {
         val activity = resumed?.get() ?: return
         if (activity.isFinishing || showing?.isShowing == true) return
+        val send = inbox.getJSONObject("payload"); val revision = inbox.getLong("revision")
         val title = send.optString("title").ifBlank { app.getString(R.string.media_sync_send_untitled) }
         val detail = MediaSyncSendRules.detail(send, { app.getString(R.string.media_sync_send_from, it) }, { app.getString(R.string.media_sync_send_at, it) })
         val dialog = try {
             AlertDialog.Builder(activity).setTitle(R.string.media_sync_send_title).setMessage(if (detail.isEmpty()) title else "$title\n$detail")
-                .setNegativeButton(R.string.media_sync_send_later) { _, _ -> answer(app, null) }
-                .setPositiveButton(R.string.media_sync_send_play) { _, _ -> answer(app, activity) }
-                .setOnDismissListener { showing = null }.create()
+                .setNegativeButton(R.string.media_sync_send_later) { _, _ -> answer(app, send, revision, false) }
+                .setPositiveButton(R.string.media_sync_send_play) { _, _ -> answer(app, send, revision, true) }
+                .setOnDismissListener { if (showing === it) { showing = null; showingOn = null } }.create()
         } catch (_: Exception) { return }
-        showing = dialog
+        showing = dialog; showingOn = WeakReference(activity)
         dialog.show()
         // On a TV remote the first focus is the button that plays.
         dialog.getButton(AlertDialog.BUTTON_POSITIVE)?.requestFocus()
     }
 
-    /** Play (with the activity to open it from) or Not now (null). Either way the send is answered and removed. */
-    private fun answer(app: Context, activity: Activity?) {
+    /**
+     * Play or Not now on the send that was shown. Only that send is answered and removed: a newer one that replaced it
+     * meanwhile is offered next. Play plays what was shown, from the sent position.
+     */
+    private fun answer(app: Context, send: JSONObject, revision: Long, play: Boolean) {
         io.execute {
-            val send = try { client(app)?.answerSend() } catch (_: Exception) { null } ?: return@execute
-            if (activity == null) return@execute
-            val url = MediaSyncSendRules.url(send)
-            try { savePosition(app, url, send.optLong("positionMs", 0), send.optString("title")) } catch (_: Exception) { }
-            main.post { if (!activity.isFinishing) NavigationHelper.openVideoDetail(activity, 0, url, send.optString("title"), null, false) }
+            try { client(app)?.answerSend(revision) } catch (_: Exception) { }
+            if (play) {
+                val url = MediaSyncSendRules.url(send); val title = send.optString("title"); val position = send.optLong("positionMs", 0)
+                try { savePosition(app, url, position, title) } catch (_: Exception) { }
+                val queue = SinglePlayQueue(StreamInfoItem(0, url, title.ifBlank { url }, StreamType.VIDEO_STREAM))
+                queue.setRecovery(0, position.coerceAtLeast(0))
+                main.post { try { NavigationHelper.playNow(app, 0, url, title, queue) } catch (_: Exception) { } }
+            }
+            offer(app)
         }
     }
 
-    /** The sent position becomes this video's saved position, where the player resumes from. */
+    /** The sent position becomes this video's saved position, even 0 (sent from the start). */
     private fun savePosition(app: Context, url: String, positionMs: Long, title: String) {
-        if (positionMs < 1000) return
         val db = NewPipeDatabase.getInstance(app)
         db.runInTransaction {
             var uid = db.query("SELECT uid FROM streams WHERE service_id=0 AND url=?", arrayOf(url)).use { if (it.moveToFirst()) it.getLong(0) else -1L }
             if (uid < 0) uid = db.streamDAO().insert(StreamEntity(serviceId = 0, url = url, title = title.ifBlank { url }, streamType = StreamType.VIDEO_STREAM, duration = -1, uploader = ""))
-            db.streamStateDAO().upsert(StreamStateEntity(uid, positionMs))
+            db.streamStateDAO().upsert(StreamStateEntity(uid, positionMs.coerceAtLeast(0)))
         }
     }
 }
