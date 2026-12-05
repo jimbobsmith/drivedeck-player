@@ -71,8 +71,21 @@ object MediaSyncCrypto {
     fun bytes(size: Int) = ByteArray(size).also { random.nextBytes(it) }
     fun sha(bytes: ByteArray) = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
     fun fingerprint(keys: JSONObject) = sha(decode(keys.getString("encryptionKey"), 32) + decode(keys.getString("routingKey"), 32))
+    /**
+     * Send to (platform #250): a video sent to one device. Its record is that device's inbox (id is the
+     * receiving device's ID). The app offers to play it and removes it; sync never starts playback.
+     */
+    private fun validateSend(p: JSONObject): JSONObject {
+        exact(p, "kind", "provider", "version", "id", "videoId", "positionMs", "title", "fromLabel", "sentAtMs")
+        check(p.get("version") == 5 && p.getString("provider") == "youtube", "unsupported_sends_version")
+        val from = p.get("fromLabel")
+        check(uuid(p.get("id")) && p.getString("videoId").matches(Regex("[A-Za-z0-9_-]{11}")) && number(p, "positionMs") <= 31536000000L
+            && listText(p.get("title"), 400, true) && (from == JSONObject.NULL || listText(from, 96)) && number(p, "sentAtMs") in 1..8640000000000000L, "invalid_send")
+        return p
+    }
     fun validatePayload(p: JSONObject): JSONObject {
         val kind = p.getString("kind")
+        if (kind == "send") return validateSend(p)
         if (kind in listKinds) return validateList(p)
         if (kind == "profile-member") {
             exact(p, "kind", "provider", "id", "version", "profileId", "channelId")
@@ -123,7 +136,7 @@ object MediaSyncCrypto {
     fun validateMutation(m: JSONObject) {
         exact(m, "protocol", "serverGeneration", "mutationId", "recordKey", "kind", "operation", "baseRevision", "resumeEpoch", "envelope")
         check(m.get("protocol") == 1 && uuid(m.get("serverGeneration")) && uuid(m.get("mutationId")))
-        check(m.getString("recordKey").matches(Regex("[a-f0-9]{64}")) && m.getString("kind") in (listOf("subscription", "resume", "profile", "profile-member") + libraryKinds + listKinds) && m.getString("operation") in listOf("put", "remove"))
+        check(m.getString("recordKey").matches(Regex("[a-f0-9]{64}")) && m.getString("kind") in (listOf("subscription", "resume", "profile", "profile-member", "send") + libraryKinds + listKinds) && m.getString("operation") in listOf("put", "remove"))
         check(m.getString("kind") != "watch-later" || m.getString("operation") == "put", "watch_later_clear_with_empty_list")
         number(m, "baseRevision"); number(m, "resumeEpoch")
         val e = m.getJSONObject("envelope"); exact(e, "keyEpoch", "nonce", "ciphertext"); check(e.get("keyEpoch") == 1)
