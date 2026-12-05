@@ -150,6 +150,8 @@ class MediaSyncWorker(context: Context, params: WorkerParameters) : Worker(conte
             if (result != null && !MediaSyncAutoPolicy.retry(result.optString("code"))) {
                 // Cosmetic and outside the sync lock: titles for videos that arrived as bare IDs.
                 try { MediaSyncHydrator.run(NewPipeDatabase.getInstance(applicationContext)) } catch (_: Exception) { }
+                // A video sent to this device is offered if the app is in front (Send to).
+                MediaSyncSends.offer(applicationContext)
             }
             if (result != null && MediaSyncAutoPolicy.retry(result.optString("code"))) Result.retry() else Result.success()
         } catch (_: SyncFailure) {

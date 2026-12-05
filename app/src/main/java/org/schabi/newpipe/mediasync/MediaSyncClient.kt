@@ -127,6 +127,8 @@ class MediaSyncClient(private val db: AppDatabase, config: JSONObject, context: 
         if (state.optBoolean("libraryEnabled")) builder.header("x-dd-sync-library", "2")
         if (state.optBoolean("profilesEnabled")) builder.header("x-dd-sync-profiles", "1")
         if (state.optBoolean("listsEnabled")) builder.header("x-dd-sync-lists", "1")
+        // This app takes sends (platform #250); a service without them ignores the header.
+        builder.header("x-dd-sync-sends", "1")
         if (mutation != null) builder.post(mutation.toString().toRequestBody("application/json".toMediaType()))
         val result = http.newCall(builder.build()).execute().use { response ->
             check(response.code !in 300..399, "redirect_rejected")
@@ -242,7 +244,10 @@ class MediaSyncClient(private val db: AppDatabase, config: JSONObject, context: 
                 // Built after an epoch reset dropped old resume changes, so new checkpoints for those videos still apply.
                 val waiting = list(pending()).map { keyOf(it) }.toHashSet()
                 for ((seq, record) in records) {
-                    val p = record.getJSONObject("payload"); val k = key(p)
+                    val p = record.getJSONObject("payload")
+                    // A send is not part of the library: only the one for this device is kept, to be offered.
+                    if (p.getString("kind") == "send") { receiveSend(seq, record); continue }
+                    val k = key(p)
                     if (p.getString("kind") == "resume" && number(record, "epoch") < epoch) continue
                     if ((map("remote").optJSONObject(k)?.optLong("revision", 0) ?: 0) >= seq) continue
                     map("remote").put(k, record)
@@ -262,6 +267,38 @@ class MediaSyncClient(private val db: AppDatabase, config: JSONObject, context: 
             watermark = high; if (cursor == high) return
         }
         throw SyncFailure("page_limit")
+    }
+    /** Keeps the send addressed to this device (its inbox record), unless it was already answered. Inside the pull transaction. */
+    private fun receiveSend(seq: Long, record: JSONObject) {
+        val p = record.getJSONObject("payload")
+        if (p.getString("id") != credential.getString("deviceId")) return
+        if (seq <= state.optLong("sendAnswered", 0)) return
+        if (record.getString("operation") == "remove") { if (state.optJSONObject("inbox")?.optLong("revision", 0) ?: Long.MAX_VALUE <= seq) { state.remove("inbox"); state.remove("inboxRevision") }; return }
+        // inboxRevision is a plain value, so it is in the small head row that hasInbox reads.
+        state.put("inbox", JSONObject().put("payload", p).put("revision", seq)).put("inboxRevision", seq)
+    }
+    /** The send waiting for this device and not yet answered ({payload, revision}), or null. */
+    fun inbox(): JSONObject? = synchronized(LOCK) { reload(); state.optJSONObject("inbox")?.let { JSONObject(it.toString()) } }
+    /**
+     * The user answered the send (played it or chose Not now): it is not offered again, and its record is removed from
+     * the service so other devices see the inbox empty. A removal that fails is tried again after the next sync; one
+     * refused because a newer send arrived meanwhile leaves that newer one to be offered. Only the send that was shown
+     * (its revision) is answered: if a newer one replaced it meanwhile, that one stays to be offered next.
+     */
+    fun answerSend(revision: Long): Boolean = synchronized(LOCK) {
+        reload()
+        val inbox = state.optJSONObject("inbox") ?: return false
+        if (number(inbox, "revision") != revision) return false
+        atomic { state.remove("inbox"); state.remove("inboxRevision"); state.put("sendAnswered", number(inbox, "revision")).put("sendRemoval", inbox) }
+        removeAnsweredSend()
+        true
+    }
+    private fun removeAnsweredSend() {
+        val removal = state.optJSONObject("sendRemoval") ?: return
+        val header = JSONObject().put("serverGeneration", state.getString("generation")).put("mutationId", UUID.randomUUID().toString())
+            .put("operation", "remove").put("baseRevision", number(removal, "revision")).put("resumeEpoch", 0)
+        val status = try { request("/v1/mutations", MediaSyncCrypto.seal(keys, owner, header, removal.getJSONObject("payload"))).first } catch (_: IOException) { return }
+        if (status == 200 || status == 409) atomic { state.remove("sendRemoval") }
     }
     /** Manual sync (Sync now, conflict choices): the user acted, so a recorded needs-user error is cleared first. */
     fun sync(choice: String? = null): JSONObject = synchronized(LOCK) { reload(); if (state.has("needsUser")) atomic { state.remove("needsUser") }; syncLocked(choice) }
@@ -300,6 +337,7 @@ class MediaSyncClient(private val db: AppDatabase, config: JSONObject, context: 
             }
             if (choice == null && resolveResumeConflicts() > 0 && !flush()) return status().put("code", offlineCode)
             if (!flush()) return status().put("code", offlineCode)
+            removeAnsweredSend()
             atomic { state.put("lastSyncComplete", true).put("lastSyncAt", System.currentTimeMillis()) }; return status()
         } catch (_: IOException) { return status().put("code", offlineCode) } finally {
             syncBase = null
@@ -408,6 +446,33 @@ class MediaSyncClient(private val db: AppDatabase, config: JSONObject, context: 
         fun savedAuto(db: AppDatabase): Pair<Boolean, Long> {
             val saved = db.mediaSyncStateDAO().read() ?: return true to 0L
             val body = JSONObject(saved); return body.optBoolean("autoSync", true) to body.optLong("lastSyncAt", 0)
+        }
+        /**
+         * Whether the service holds changes this device has not read yet: one small request (the change feed after the
+         * saved cursor, at most one change), reading only the small head of the saved state. Used every few seconds
+         * while the app is in front, so a video sent here (Send to) arrives quickly. False when unsure or offline.
+         */
+        /** Whether a send waits for this device, read from the small head of the saved state only. */
+        fun hasInbox(db: AppDatabase): Boolean = try { db.mediaSyncStateDAO().read()?.let { JSONObject(it).has("inboxRevision") } ?: false } catch (_: JSONException) { false }
+        fun hasNews(db: AppDatabase, config: JSONObject): Boolean {
+            val head = JSONObject(db.mediaSyncStateDAO().read() ?: return false)
+            if (head.optBoolean("blocked") || !head.optBoolean("autoSync", true) || head.has("needsUser")) return false
+            val c = MediaSyncCrypto.validateConfig(config); val credential = c.getJSONObject("credential")
+            if (head.optString("deviceId") != credential.getString("deviceId")) return false
+            val builder = Request.Builder().url(c.getString("endpoint").trimEnd('/') + "/v1/changes?generation=${head.getString("generation")}&after=${head.optLong("cursor", 0)}&limit=1")
+                .header("Authorization", "Bearer ${credential.getString("deviceId")}.${credential.getString("token")}").header("x-dd-sync-version", "1").header("x-dd-sync-sends", "1")
+            if (head.optBoolean("libraryEnabled")) builder.header("x-dd-sync-library", "2")
+            if (head.optBoolean("profilesEnabled")) builder.header("x-dd-sync-profiles", "1")
+            if (head.optBoolean("listsEnabled")) builder.header("x-dd-sync-lists", "1")
+            return try {
+                http.newCall(builder.build()).execute().use { response ->
+                    if (response.code != 200) return false
+                    val body = response.body?.string() ?: return false
+                    if (body.length > 65536) return false
+                    val r = JSONObject(body)
+                    r.getJSONArray("changes").length() > 0 || r.optLong("watermark", 0) > head.optLong("cursor", 0)
+                }
+            } catch (_: Exception) { false }
         }
         private val http = OkHttpClient.Builder().followRedirects(false).followSslRedirects(false)
             .connectTimeout(5, TimeUnit.SECONDS).readTimeout(5, TimeUnit.SECONDS).callTimeout(10, TimeUnit.SECONDS).build()

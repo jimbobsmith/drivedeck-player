@@ -62,4 +62,10 @@
     <string name="media_sync_rate_limited">Sending a large library. Sync continues automatically in a minute.</string>
     <string name="media_sync_outbox_full">Too many changes are waiting to be sent. Let sync catch up, then try again.</string>
     <string name="media_sync_record_quota">Your library has reached the sync service\'s item limit. Nothing was lost on this device.</string>
+    <string name="media_sync_send_title">Sent to this device</string>
+    <string name="media_sync_send_untitled">A video</string>
+    <string name="media_sync_send_from">Sent from %1$s</string>
+    <string name="media_sync_send_at">From %1$s</string>
+    <string name="media_sync_send_play">Play</string>
+    <string name="media_sync_send_later">Not now</string>
 </resources>

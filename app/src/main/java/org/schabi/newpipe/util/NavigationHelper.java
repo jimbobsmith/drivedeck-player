@@ -69,6 +69,9 @@ public final class NavigationHelper {
     public static final String MAIN_FRAGMENT_TAG = "main_fragment_tag";
     public static final String SEARCH_FRAGMENT_TAG = "search_fragment_tag";
 
+    /** DD Send to (#65): with playNow the video plays whatever the autoplay setting says. */
+    public static final String KEY_PLAY_NOW = "dd_play_now";
+
     private static final String TAG = NavigationHelper.class.getSimpleName();
 
     private NavigationHelper() {
@@ -385,10 +388,42 @@ public final class NavigationHelper {
                                                @NonNull final String title,
                                                @Nullable final PlayQueue playQueue,
                                                final boolean switchingPlayers) {
+        openVideoDetailFragment(context, fragmentManager, serviceId, url, title, playQueue,
+                switchingPlayers, false);
+    }
+
+    /**
+     * DD Send to (#65): the user pressed Play on a video sent to this device, so it plays in the
+     * main player from the queue's recovery position, whatever the autoplay setting says.
+     */
+    public static void playNow(final Context context, final int serviceId, final String url,
+                               @NonNull final String title, @NonNull final PlayQueue playQueue) {
+        final Intent intent = getOpenIntent(context, url, serviceId,
+                StreamingService.LinkType.STREAM);
+        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        intent.putExtra(Constants.KEY_TITLE, title);
+        intent.putExtra(KEY_PLAY_NOW, true);
+        final String cacheKey = SerializedCache.getInstance().put(playQueue, PlayQueue.class);
+        if (cacheKey != null) {
+            intent.putExtra(PlayerIntentConstants.PLAY_QUEUE_KEY, cacheKey);
+        }
+        context.startActivity(intent);
+    }
+
+    public static void openVideoDetailFragment(@NonNull final Context context,
+                                               @NonNull final FragmentManager fragmentManager,
+                                               final int serviceId,
+                                               @Nullable final String url,
+                                               @NonNull final String title,
+                                               @Nullable final PlayQueue playQueue,
+                                               final boolean switchingPlayers,
+                                               final boolean playNow) {
 
         final boolean autoPlay;
         @Nullable final PlayerService.PlayerType playerType = PlayerHolder.getInstance().getType();
-        if (!PlayerHolder.getInstance().isPlayerOpen()) {
+        if (playNow) {
+            autoPlay = true;
+        } else if (!PlayerHolder.getInstance().isPlayerOpen()) {
             // no player open
             autoPlay = PlayerHelper.isAutoplayAllowedByUser(context);
         } else if (switchingPlayers) {

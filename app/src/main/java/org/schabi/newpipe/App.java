@@ -146,6 +146,7 @@ public class App extends MultiDexApplication {
         org.schabi.newpipe.mediasync.MediaSyncAuto.install(this);
         // Coming back to the app pulls soon, so a video stopped on another device can be continued here.
         org.schabi.newpipe.mediasync.MediaSyncAuto.watchForeground(this);
+        org.schabi.newpipe.mediasync.MediaSyncSends.watch(this);
 
         ServiceHelper.initServices(this);
         LocalDomPoTokenProvider.initialize(this);
