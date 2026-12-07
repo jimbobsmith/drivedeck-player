@@ -110,6 +110,10 @@ object LocalDomPoTokenProvider {
                     cause,
                 )
             }
+            // A reset (new exit address) may have retired this task while we waited on it: its
+            // visitor data belongs to the old address, so ask again for the current one.
+            val retired = synchronized(initializationLock) { initializationTask !== task }
+            if (retired) continue
             if (!state.session.isExpired()) {
                 return state
             }
