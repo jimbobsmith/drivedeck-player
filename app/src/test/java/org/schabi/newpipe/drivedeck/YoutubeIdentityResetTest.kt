@@ -26,7 +26,9 @@ class YoutubeIdentityResetTest {
     @Test fun aFailingStepDoesNotStopTheOthers() {
         for (failing in listOf("captcha", "streams", "attestation")) {
             val recorder = Recorder(setOf(failing))
-            YoutubeIdentityReset.reset(recorder)
+            val heard = mutableListOf<Exception>()
+            YoutubeIdentityReset.reset(recorder, heard::add)
+            assertEquals(1, heard.size)
             assertEquals("after $failing failed", listOf("captcha", "streams", "attestation"), recorder.calls)
         }
     }

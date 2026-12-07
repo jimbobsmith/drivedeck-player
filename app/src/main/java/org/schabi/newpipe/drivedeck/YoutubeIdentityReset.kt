@@ -42,8 +42,11 @@ object YoutubeIdentityReset {
         fun restartAttestation()
     }
 
-    /** Reset with [hooks]. Each step runs even when an earlier one fails. */
-    fun reset(hooks: Hooks) {
+    /**
+     * Reset with [hooks]. Each step runs even when an earlier one fails; [onError] hears about
+     * the failure (the log, in the app).
+     */
+    fun reset(hooks: Hooks, onError: (Exception) -> Unit = { Log.w(TAG, "a step of the YouTube identity reset failed", it) }) {
         listOf<() -> Unit>(
             hooks::clearCaptchaCookie,
             hooks::dropResolvedStreams,
@@ -52,7 +55,7 @@ object YoutubeIdentityReset {
             try {
                 step()
             } catch (e: Exception) {
-                Log.w(TAG, "a step of the YouTube identity reset failed", e)
+                onError(e)
             }
         }
     }
