@@ -67,6 +67,29 @@ object LocalDomPoTokenProvider {
         warmUp()
     }
 
+    /**
+     * The exit address changed: the minter is bound to visitor data fetched from the old one, so
+     * discard it and start a new one that fetches fresh visitor data. Unlike [invalidate], this
+     * also replaces a minter that is still starting up.
+     */
+    fun resetForNewAddress() {
+        val stale: FutureTask<MintState>
+        synchronized(initializationLock) {
+            stale = initializationTask ?: return
+            initializationTask = null
+        }
+        // Close what it built, whether it finishes now or later.
+        initializationExecutor.execute {
+            try {
+                stale.get().session.close()
+            } catch (_: Exception) {
+                // It never finished starting, so there is nothing to close.
+            }
+        }
+        Log.i(TAG, "Dropped the PO token minter of the previous address")
+        warmUp()
+    }
+
     private fun getState(): MintState {
         while (true) {
             val task = ensureInitializationTask()
