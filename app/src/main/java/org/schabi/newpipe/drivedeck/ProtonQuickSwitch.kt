@@ -128,6 +128,8 @@ object ProtonQuickSwitch {
         val callbacks = waiting.toList()
         waiting.clear()
         Log.i(TAG, "quick switch finished: $result")
+        // A new address must not be linked to the old one: forget what YouTube handed it.
+        if (result is Result.Switched) YoutubeIdentityReset.resetAfterAddressChange(context)
         callbacks.forEach { post(it, result) }
     }
 

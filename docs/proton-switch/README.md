@@ -35,6 +35,22 @@ Code: `drivedeck/ProtonBlockPolicy.kt` (rules, JVM-tested), `drivedeck/ProtonQui
 
 Android grants a `normal` custom permission only to apps installed or updated after the app that defines it. If DD PipePipe was installed before the Proton app, the setting says so and asks the user to reinstall or update DD PipePipe once. The Proton project has been asked to replace the permission with a reply target and a caller allowlist.
 
+## Fresh YouTube identity on the new address
+
+When the Proton app reports a switch (`Result.Switched`), `ProtonQuickSwitch` runs `YoutubeIdentityReset` before it tells the player or the video page, so the first request on the new address is already clean. It covers the player, the video page and **Switch server now** alike.
+
+| Forgotten | Why |
+| --- | --- |
+| The global PO token minter (`LocalDomPoTokenProvider.resetForNewAddress()`), including one still starting up | It is bound to the visitor data YouTube gave the old address; a new one fetches fresh visitor data from YouTube's home page |
+| The CAPTCHA cookie (`recaptcha_cookies_key`, and the running downloader's copy) | Sent on every request, and earned on the old address |
+| Resolved stream info (`InfoCache`) | Its URLs belong to the old address |
+
+**Never touched:** the YouTube sign-in (`youtube_cookies_key` and its PO token), restricted mode, subscriptions, history, playlists and all other settings. A signed-in user stays signed in; the account is their identity then, and resetting could only log them out.
+
+DD PipePipe keeps no other YouTube identity. Requests carry only explicit cookies (the downloader has no cookie jar), the extractor holds no visitor id between requests, and the WebView runtime that mints tokens has network loads blocked and DOM storage off. A step that fails is logged and the others still run.
+
+Tests: `YoutubeIdentityResetTest` (JVM). Not proven: a real block and switch on a Fire TV (field gate in #56).
+
 ## Testing without a VPN
 
 `tools/proton-mock` is a stand-in APK (`com.drivedeck.protonmock`) that answers the same broadcast. Only debug builds of DD PipePipe look for it. It defines the same permission, so install it only on a device or emulator without the real Proton app, and install it **before** DD PipePipe.
