@@ -58,6 +58,7 @@ import org.schabi.newpipe.R;
 import org.schabi.newpipe.database.stream.model.StreamEntity;
 import org.schabi.newpipe.databinding.FragmentVideoDetailBinding;
 import org.schabi.newpipe.download.DownloadDialog;
+import org.schabi.newpipe.drivedeck.TvFocusMemory;
 import org.schabi.newpipe.error.ErrorInfo;
 import org.schabi.newpipe.error.ErrorUtil;
 import org.schabi.newpipe.error.ReCaptchaActivity;
@@ -907,6 +908,18 @@ public final class VideoDetailFragment
         }
 
         if (callCommentFragmentOnBack()) {
+            return true;
+        }
+
+        // DriveDeck #76: on a TV, Back from a fullscreen video closes the player and returns to
+        // the list it was opened from, like the YouTube TV app; the video page is skipped.
+        if (isPlayerAvailable() && player.isFullscreen() && DeviceUtils.isTv(activity)
+                && bottomSheetBehavior != null) {
+            player.pause();
+            player.changeFullscreen(false);
+            setAutoPlay(false);
+            // Hiding the sheet stops the player, as its close button does.
+            bottomSheetBehavior.setState(BottomSheetBehavior.STATE_HIDDEN);
             return true;
         }
 
@@ -2594,10 +2607,15 @@ public final class VideoDetailFragment
             // Only focus the mainFragment if the mainFragment (e.g. search-results)
             // or the toolbar (e.g. Textfield for search) don't have focus.
             // This was done to fix problems with the keyboard input, see also #7490
-            if (!mainFragment.hasFocus() && !toolbar.hasFocus()) {
+            if (!mainFragment.hasFocus() && !toolbar.hasFocus()
+                    // DriveDeck #76: back on the tile that opened the player, when there is one.
+                    && !(DeviceUtils.isTv(activity) && TvFocusMemory.restore(mainFragment))) {
                 mainFragment.requestFocus();
             }
         } else {
+            if (DeviceUtils.isTv(activity)) {
+                TvFocusMemory.remember(requireActivity().getCurrentFocus(), mainFragment);
+            }
             mainFragment.setDescendantFocusability(blockDescendants);
             toolbar.setDescendantFocusability(blockDescendants);
             ((ViewGroup) requireView()).setDescendantFocusability(afterDescendants);
