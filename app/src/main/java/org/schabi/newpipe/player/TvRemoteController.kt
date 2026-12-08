@@ -63,7 +63,9 @@ class TvRemoteController(private val player: Player) {
         // Text buttons are only focusable through the API 26 "auto" default; make it explicit.
         listOf(
             binding.resizeTextView, binding.captionTextView, binding.qualityTextView,
-            binding.playbackSpeed, binding.audioTrackTextView, binding.playbackLiveSync
+            binding.playbackSpeed, binding.audioTrackTextView, binding.playbackLiveSync,
+            // SponsorBlock skip/unskip are clickable layouts without a focusable attribute.
+            binding.skipButton, binding.unskipButton
         ).forEach { it.isFocusable = true }
 
         binding.playbackSeekBar.setOnKeyListener { _, keyCode, event ->
@@ -84,8 +86,8 @@ class TvRemoteController(private val player: Player) {
             // The focus is on the page around the inline player: never take it from there.
             return false
         }
-        if (player.isQueueVisible) {
-            // The play queue list moves the focus by itself.
+        if (player.isQueueVisible || player.areSegmentsVisible()) {
+            // The play queue and chapter lists move the focus by themselves.
             return false
         }
         if (binding.chatPanel.hasFocus()) {
@@ -197,6 +199,19 @@ class TvRemoteController(private val player: Player) {
         } else {
             ensureParkingView().requestFocus()
         }
+    }
+
+    /**
+     * Whether a playback state change (playing, paused) may move the focus to play/pause, as the
+     * upstream player does in fullscreen. On a TV only when the controls are shown and no control
+     * holds the focus: otherwise buffering after a seek pulled the focus off the seek bar or the
+     * button the user was on, and a hidden play/pause cannot take it anyway.
+     */
+    fun allowsPlayPauseFocusOnStateChange(): Boolean {
+        if (!isActive || !player.videoPlayerSelected()) {
+            return true
+        }
+        return player.isControlsVisible && !player.binding.playbackControlRoot.hasFocus()
     }
 
     /** Whether a click on a control should keep the controls up for the remote's longer delay. */
