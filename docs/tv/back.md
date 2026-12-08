@@ -7,8 +7,10 @@ fullscreen returns to the list the video was opened from, like the YouTube TV ap
 - Back with the controls hidden: the video pauses, leaves fullscreen and the player sheet is
   hidden, which stops the player as its close button does. The video page (small player above
   the description and related videos) is skipped.
-- The focus returns to the tile that opened the video (`TvFocusMemory`, remembered when the
-  player sheet takes the focus), or to the list as before when that tile is gone.
+- The focus returns to the tile that opened the video (`TvFocusMemory`, remembered in
+  `NavigationHelper.openVideoDetailFragment` and again when the player sheet takes the focus),
+  or to the list as before when that tile is gone or its list changed while the player was open
+  (the watch history moves the video just played to the top, rebinding the rows).
 
 Phones and tablets keep the upstream behavior (Back leaves fullscreen to the video page).
 
