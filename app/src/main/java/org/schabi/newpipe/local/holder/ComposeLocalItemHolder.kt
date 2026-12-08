@@ -8,6 +8,7 @@ import org.schabi.newpipe.database.playlist.PlaylistMetadataEntry
 import org.schabi.newpipe.database.playlist.PlaylistStreamEntry
 import org.schabi.newpipe.database.playlist.model.PlaylistRemoteEntity
 import org.schabi.newpipe.database.stream.StreamStatisticsEntry
+import org.schabi.newpipe.drivedeck.TvListItems
 import org.schabi.newpipe.info_list.CommonItem
 import org.schabi.newpipe.info_list.PipePipeComposeTheme
 import org.schabi.newpipe.info_list.buildLocalItemState
@@ -41,6 +42,10 @@ class ComposeLocalItemHolder(
         dateTimeFormatter: DateTimeFormatter
     ) {
         val state = buildLocalItemState(composeView.context, item, dateTimeFormatter) ?: return
+        val onClick = { localItemBuilder.getOnItemSelectedListener()?.selected(item); Unit }
+        val onLongClick = { localItemBuilder.getOnItemSelectedListener()?.held(item); Unit }
+        // DriveDeck #74: one remote focus stop per item on a TV.
+        val tvModifier = TvListItems.bind(composeView, onClick, onLongClick)
         composeView.setContent {
             PipePipeComposeTheme(composeView.context) {
                 CommonItem(
@@ -48,8 +53,9 @@ class ComposeLocalItemHolder(
                     isGridLayout = ThemeHelper.isGrid(itemViewMode),
                     isCardLayout = itemViewMode == ItemViewMode.CARD,
                     showDragHandle = showDragHandle,
-                    onClick = { localItemBuilder.getOnItemSelectedListener()?.selected(item) },
-                    onLongClick = { localItemBuilder.getOnItemSelectedListener()?.held(item) },
+                    modifier = tvModifier,
+                    onClick = onClick,
+                    onLongClick = onLongClick,
                     onDragStart = {
                         if (showDragHandle) {
                             localItemBuilder.getOnItemSelectedListener()?.drag(item, this@ComposeLocalItemHolder)
