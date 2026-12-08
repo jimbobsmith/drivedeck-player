@@ -3,6 +3,7 @@ package org.schabi.newpipe.info_list.holder
 import android.view.ViewGroup
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
+import org.schabi.newpipe.drivedeck.TvListItems
 import org.schabi.newpipe.extractor.InfoItem
 import org.schabi.newpipe.info_list.CommonItem
 import org.schabi.newpipe.info_list.InfoItemBuilder
@@ -31,6 +32,24 @@ class ComposeInfoItemHolder(
 
     override fun updateFromItem(infoItem: InfoItem, historyRecordManager: HistoryRecordManager) {
         val state = buildInfoItemState(composeView.context, infoItem, historyRecordManager) ?: return
+        val onClick = {
+            when (infoItem) {
+                is org.schabi.newpipe.extractor.stream.StreamInfoItem -> infoItemBuilder.getOnStreamSelectedListener()?.selected(infoItem)
+                is org.schabi.newpipe.extractor.channel.ChannelInfoItem -> infoItemBuilder.getOnChannelSelectedListener()?.selected(infoItem)
+                is org.schabi.newpipe.extractor.playlist.PlaylistInfoItem -> infoItemBuilder.getOnPlaylistSelectedListener()?.selected(infoItem)
+            }
+            Unit
+        }
+        val onLongClick = {
+            when (infoItem) {
+                is org.schabi.newpipe.extractor.stream.StreamInfoItem -> infoItemBuilder.getOnStreamSelectedListener()?.held(infoItem)
+                is org.schabi.newpipe.extractor.channel.ChannelInfoItem -> infoItemBuilder.getOnChannelSelectedListener()?.held(infoItem)
+                is org.schabi.newpipe.extractor.playlist.PlaylistInfoItem -> infoItemBuilder.getOnPlaylistSelectedListener()?.held(infoItem)
+            }
+            Unit
+        }
+        // DriveDeck #74: one remote focus stop per item on a TV.
+        val tvModifier = TvListItems.bind(composeView, onClick, onLongClick)
         composeView.setContent {
             PipePipeComposeTheme(composeView.context) {
                 CommonItem(
@@ -38,20 +57,9 @@ class ComposeInfoItemHolder(
                     isGridLayout = ThemeHelper.isGrid(itemViewMode),
                     isCardLayout = itemViewMode == ItemViewMode.CARD,
                     showDragHandle = false,
-                    onClick = {
-                        when (infoItem) {
-                            is org.schabi.newpipe.extractor.stream.StreamInfoItem -> infoItemBuilder.getOnStreamSelectedListener()?.selected(infoItem)
-                            is org.schabi.newpipe.extractor.channel.ChannelInfoItem -> infoItemBuilder.getOnChannelSelectedListener()?.selected(infoItem)
-                            is org.schabi.newpipe.extractor.playlist.PlaylistInfoItem -> infoItemBuilder.getOnPlaylistSelectedListener()?.selected(infoItem)
-                        }
-                    },
-                    onLongClick = {
-                        when (infoItem) {
-                            is org.schabi.newpipe.extractor.stream.StreamInfoItem -> infoItemBuilder.getOnStreamSelectedListener()?.held(infoItem)
-                            is org.schabi.newpipe.extractor.channel.ChannelInfoItem -> infoItemBuilder.getOnChannelSelectedListener()?.held(infoItem)
-                            is org.schabi.newpipe.extractor.playlist.PlaylistInfoItem -> infoItemBuilder.getOnPlaylistSelectedListener()?.held(infoItem)
-                        }
-                    }
+                    modifier = tvModifier,
+                    onClick = onClick,
+                    onLongClick = onLongClick
                 )
             }
         }
