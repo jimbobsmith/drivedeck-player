@@ -60,6 +60,7 @@ import org.schabi.newpipe.player.helper.PlayerHolder;
 import org.schabi.newpipe.player.mediaitem.PlayerMediaItem;
 import org.schabi.newpipe.player.playqueue.PlayQueue;
 import org.schabi.newpipe.settings.SettingsActivity;
+import org.schabi.newpipe.drivedeck.TvFocusMemory;
 import org.schabi.newpipe.util.external_communication.ShareUtils;
 
 import java.util.ArrayList;
@@ -418,6 +419,12 @@ public final class NavigationHelper {
                                                @Nullable final PlayQueue playQueue,
                                                final boolean switchingPlayers,
                                                final boolean playNow) {
+        // DriveDeck #76: remember the tile that opens the video before the player takes the
+        // focus, so Back on a TV returns to it. The first open moves the focus into the new
+        // detail fragment before its sheet callback could remember anything.
+        if (context instanceof Activity && DeviceUtils.isTv(context)) {
+            TvFocusMemory.rememberListFocus((Activity) context);
+        }
 
         final boolean autoPlay;
         @Nullable final PlayerService.PlayerType playerType = PlayerHolder.getInstance().getType();
