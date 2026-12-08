@@ -380,6 +380,10 @@ public final class PlayerHelper {
     }
 
     public static boolean isStartMainPlayerFullscreenEnabled(@NonNull final Context context) {
+        // DriveDeck #72: a TV has no use for the small player above the video page.
+        if (DeviceUtils.isTv(context)) {
+            return true;
+        }
         return getPreferences(context)
                 .getBoolean(context.getString(R.string.start_main_player_fullscreen_key), false);
     }
