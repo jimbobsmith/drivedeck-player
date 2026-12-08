@@ -100,6 +100,7 @@ class PlayerControlsVisibilityController(private val player: Player) {
 
         controlsVisibilityHandler.removeCallbacksAndMessages(null)
         controlsVisibilityHandler.postDelayed({
+            player.gestureController.tvRemote.onControlsHiding()
             showHideShadow(false, duration)
             player.binding.playbackControlRoot.animate(
                 false,
@@ -130,7 +131,13 @@ class PlayerControlsVisibilityController(private val player: Player) {
         ) {
             if (player.currentState.isPlaying && !player.menuController.isSomePopupMenuVisible) {
                 val binding = player.binding
-                if (v.id == binding.playPauseButton.id ||
+                if (player.gestureController.tvRemote.keepsControlsAfterClick()) {
+                    // A remote user is looking at the button just pressed: keep it in sight.
+                    hideControls(
+                        Player.DEFAULT_CONTROLS_DURATION.toLong(),
+                        Player.DPAD_CONTROLS_HIDE_TIME.toLong()
+                    )
+                } else if (v.id == binding.playPauseButton.id ||
                     // Hide controls in fullscreen immediately
                     (v.id == binding.screenRotationButton.id && player.isFullscreen)
                 ) {
@@ -151,7 +158,9 @@ class PlayerControlsVisibilityController(private val player: Player) {
         // and follows the controls' visibility.
         binding.lockButton.animate(
             show && !isLocked && player.isFullscreen && player.videoPlayerSelected() &&
-                PlayerHelper.isLockScreenButtonEnabled(player.context),
+                PlayerHelper.isLockScreenButtonEnabled(player.context) &&
+                // A remote has no touches to lock out (issue #72).
+                !player.gestureController.tvRemote.isActive,
             duration, AnimationType.ALPHA, 0L, null
         )
         binding.playbackControlsShadow.animate(show, duration, AnimationType.ALPHA, 0L, null)

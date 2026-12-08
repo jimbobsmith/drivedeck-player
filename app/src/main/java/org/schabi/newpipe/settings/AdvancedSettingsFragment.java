@@ -9,6 +9,7 @@ import android.util.Log;
 import android.widget.Toast;
 
 import androidx.preference.ListPreference;
+import androidx.preference.Preference;
 import androidx.preference.PreferenceManager;
 import androidx.preference.SwitchPreferenceCompat;
 
@@ -72,6 +73,12 @@ public class AdvancedSettingsFragment extends BasePreferenceFragment implements 
 
         if (DeviceUtils.isTv(getContext())) {
             findPreference(getString(R.string.use_old_search_filter_key)).setVisible(false);
+            // DriveDeck #72: on a TV the main player always starts in fullscreen.
+            final Preference startFullscreen =
+                    findPreference(getString(R.string.start_main_player_fullscreen_key));
+            if (startFullscreen != null) {
+                startFullscreen.setVisible(false);
+            }
         }
 
         updateAutoTranslatedSubtitlesPreferences();

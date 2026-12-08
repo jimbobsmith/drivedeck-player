@@ -35,6 +35,9 @@ class PlayerGestureController(private val player: Player) {
         private const val PINCH_MAGNET_SCALE = 1.05f
     }
 
+    /** DriveDeck: the TV remote handling of the main video player (issue #72). */
+    val tvRemote = TvRemoteController(player)
+
     /** True if the up/down swipe to toggle fullscreen is enabled in the preferences. */
     val isFullscreenGestureEnabled: Boolean =
         PlayerHelper.isFullscreenGestureEnabled(player.context)
@@ -167,6 +170,9 @@ class PlayerGestureController(private val player: Player) {
      * Handles [Player.onKeyDown] from the parent activity (remote/DPAD keys).
      */
     fun onKeyDown(keyCode: Int): Boolean {
+        if (tvRemote.isActive) {
+            return tvRemote.onKeyDown(keyCode)
+        }
         val binding = player.binding
         when (keyCode) {
             KeyEvent.KEYCODE_SPACE -> if (player.isFullscreen) {

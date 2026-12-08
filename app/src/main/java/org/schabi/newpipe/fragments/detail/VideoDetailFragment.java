@@ -1666,11 +1666,12 @@ public final class VideoDetailFragment
 
         if (fullscreen && DeviceUtils.isTv(getContext())) {
             // The focus is still on the detail page's thumbnail (drawn as a white frame) or on
-            // the overlay button, both underneath the fullscreen player. Hand it to the player.
+            // the overlay button, both underneath the fullscreen player. Hand it to the player:
+            // play/pause when the controls are up, else the player itself (DriveDeck #72).
             binding.detailThumbnailRootLayout.clearFocus();
             player.getRootView().post(() -> {
                 if (isPlayerAvailable() && player.isFullscreen()) {
-                    player.getBinding().playPauseButton.requestFocus();
+                    player.getGestureController().getTvRemote().focusPlayer();
                 }
             });
         }
