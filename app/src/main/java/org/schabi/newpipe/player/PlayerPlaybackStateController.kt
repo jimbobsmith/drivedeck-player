@@ -269,7 +269,8 @@ class PlayerPlaybackStateController(private val player: Player) {
             // (bottom sheet / sticky player) must not steal the D-pad focus from the
             // page content, e.g. when returning from another activity
             if (!player.isQueueVisible
-                    && (player.isFullscreen || player.popupPlayerSelected())) {
+                    && (player.isFullscreen || player.popupPlayerSelected())
+                    && player.gestureController.tvRemote.allowsPlayPauseFocusOnStateChange()) {
                 player.binding.playPauseButton.requestFocus()
             }
         }
@@ -317,7 +318,8 @@ class PlayerPlaybackStateController(private val player: Player) {
                 // Same as in onPlaying(): an embedded player must not steal focus from
                 // the detail page content, e.g. the comments list
                 if (!player.isQueueVisible
-                        && (player.isFullscreen || player.popupPlayerSelected())) {
+                        && (player.isFullscreen || player.popupPlayerSelected())
+                        && player.gestureController.tvRemote.allowsPlayPauseFocusOnStateChange()) {
                     player.binding.playPauseButton.requestFocus()
                 }
             }
