@@ -45,25 +45,30 @@ object YoutubeIdentityReset {
     /**
      * Reset with [hooks]. Each step runs even when an earlier one fails; [onError] hears about
      * the failure (the log, in the app).
+     *
+     * @return the names of the steps that failed, for the YouTube identity history
      */
-    fun reset(hooks: Hooks, onError: (Exception) -> Unit = { Log.w(TAG, "a step of the YouTube identity reset failed", it) }) {
-        listOf<() -> Unit>(
-            hooks::clearCaptchaCookie,
-            hooks::dropResolvedStreams,
-            hooks::restartAttestation,
-        ).forEach { step ->
+    fun reset(hooks: Hooks, onError: (Exception) -> Unit = { Log.w(TAG, "a step of the YouTube identity reset failed", it) }): List<String> {
+        val failed = mutableListOf<String>()
+        listOf<Pair<String, () -> Unit>>(
+            "captcha-cookie" to hooks::clearCaptchaCookie,
+            "stream-cache" to hooks::dropResolvedStreams,
+            "po-token-minter" to hooks::restartAttestation,
+        ).forEach { (name, step) ->
             try {
                 step()
             } catch (e: Exception) {
+                failed.add(name)
                 onError(e)
             }
         }
+        return failed
     }
 
     /** The reset for the running app. */
     fun resetAfterAddressChange(context: Context) {
         val app = context.applicationContext
-        reset(object : Hooks {
+        val failed = reset(object : Hooks {
             override fun clearCaptchaCookie() {
                 PreferenceManager.getDefaultSharedPreferences(app).edit()
                     .remove(app.getString(R.string.recaptcha_cookies_key))
@@ -75,5 +80,6 @@ object YoutubeIdentityReset {
 
             override fun restartAttestation() = LocalDomPoTokenProvider.resetForNewAddress()
         })
+        YoutubeIdentityLog.reset(failed)
     }
 }

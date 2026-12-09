@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="drivedeck_identity_history_key" translatable="false">drivedeck_identity_history</string>
+    <string name="drivedeck_identity_history_title">YouTube identity history</string>
+    <string name="drivedeck_identity_history_summary">YouTube blocks, Proton VPN switches, identity resets and plays on this device, per address</string>
+    <string name="drivedeck_identity_history_empty">Nothing recorded yet. Play a YouTube video to start the history.</string>
+    <string name="drivedeck_identity_history_now">Now on %1$s</string>
+    <string name="drivedeck_identity_history_unknown_address">an unknown address</string>
+    <string name="drivedeck_identity_history_since_switch">%1$s since the last switch.</string>
+    <string name="drivedeck_identity_history_current_clean">This address: %1$d played, never blocked.</string>
+    <string name="drivedeck_identity_history_current_blocked">This address: %1$d played, %2$d blocked (%3$s).</string>
+    <string name="drivedeck_identity_history_about">Kept only on this device. The address is the one YouTube put in its own stream links. Visitor ids and tokens are never saved, only a short code that changes when they change. YouTube publishes no reputation for addresses, so the verdicts come from this record.</string>
+    <string name="drivedeck_identity_history_addresses">Addresses</string>
+    <string name="drivedeck_identity_history_address_summary">%1$d played, %2$d blocked, %3$s worked. Time to first block: %4$s. Last block: %5$s.</string>
+    <string name="drivedeck_identity_history_events">Events, newest first</string>
+    <string name="drivedeck_identity_history_more">%1$d older events are kept but not shown.</string>
+    <string name="drivedeck_identity_history_clear">Clear history</string>
+    <string name="drivedeck_identity_history_clear_summary">%1$d events</string>
+    <string name="drivedeck_identity_history_clear_question">Clear the YouTube identity history on this device?</string>
+    <string name="drivedeck_identity_history_verdict_good">Good</string>
+    <string name="drivedeck_identity_history_verdict_blocked">Blocked in the last day</string>
+    <string name="drivedeck_identity_history_verdict_mixed">Blocked before</string>
+    <string name="drivedeck_identity_history_verdict_new">Not enough plays</string>
+    <string name="drivedeck_identity_history_kind_bot_check">bot check</string>
+    <string name="drivedeck_identity_history_kind_rate_limit">too many requests (429)</string>
+    <string name="drivedeck_identity_history_kind_stream_403">stream refused (403)</string>
+    <string name="drivedeck_identity_history_after_switch">%1$s after the switch.</string>
+    <string name="drivedeck_identity_history_visitor">Visitor %1$s.</string>
+    <string name="drivedeck_identity_history_event_block">YouTube blocked %1$s (%2$s) on %3$s.</string>
+    <string name="drivedeck_identity_history_event_play">Played %1$s on %2$s.</string>
+    <string name="drivedeck_identity_history_automatic">automatic</string>
+    <string name="drivedeck_identity_history_by_hand">asked by you</string>
+    <string name="drivedeck_identity_history_new_server">a new server</string>
+    <string name="drivedeck_identity_history_event_switched">Switched from %1$s to %2$s (%3$s, took %4$s).</string>
+    <string name="drivedeck_identity_history_event_switch_failed">Switch did not happen (%1$s): %2$s</string>
+    <string name="drivedeck_identity_history_event_switch_no_answer">The Proton VPN app did not answer the switch (%1$s).</string>
+    <string name="drivedeck_identity_history_event_switch_other">Switch not possible (%1$s): %2$s.</string>
+    <string name="drivedeck_identity_history_event_reset">Forgot the YouTube identity: CAPTCHA cookie, resolved streams and the PO token minter.</string>
+    <string name="drivedeck_identity_history_reset_failed">These steps failed: %1$s.</string>
+    <string name="drivedeck_identity_history_event_token_ready">PO token minter ready (%1$s).</string>
+    <string name="drivedeck_identity_history_event_token_rejected">YouTube rejected the PO token; starting a new minter.</string>
+    <string name="drivedeck_identity_history_event_token_dropped">Dropped the PO token minter of the old address.</string>
+    <string name="drivedeck_identity_history_event_token_expired">The PO token minter expired; starting a new one.</string>
+    <string name="drivedeck_identity_history_event_token_failed">The PO token minter could not start: %1$s</string>
+</resources>

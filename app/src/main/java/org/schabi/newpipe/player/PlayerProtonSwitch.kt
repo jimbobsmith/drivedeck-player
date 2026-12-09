@@ -10,6 +10,7 @@ import org.schabi.newpipe.R
 import org.schabi.newpipe.drivedeck.ProtonBlockPolicy
 import org.schabi.newpipe.drivedeck.ProtonBlockPolicy.Decision
 import org.schabi.newpipe.drivedeck.ProtonQuickSwitch
+import org.schabi.newpipe.drivedeck.YoutubeIdentityLog
 import org.schabi.newpipe.util.InfoCache
 
 /**
@@ -40,7 +41,9 @@ class PlayerProtonSwitch(private val player: Player) {
      * @return true when this took the error over
      */
     fun handle(error: PlaybackException, fallback: () -> Unit): Boolean {
-        ProtonBlockPolicy.classify(error) ?: return false
+        val block = ProtonBlockPolicy.classify(error) ?: return false
+        // Every block goes into the YouTube identity history, whatever the setting.
+        YoutubeIdentityLog.block(block, player.currentMetadata?.url)
         val context = player.context
         val mode = ProtonBlockPolicy.Mode.of(
             player.prefs.getString(context.getString(R.string.drivedeck_proton_switch_key), null)
@@ -74,7 +77,7 @@ class PlayerProtonSwitch(private val player: Player) {
             }
             Decision.SWITCH -> {
                 if (!ProtonQuickSwitch.isSwitching()) budget.record(item)
-                switchNow(fallback)
+                switchNow(fallback, automatic = true)
             }
             Decision.ASK -> ask(fallback)
         }
@@ -89,7 +92,7 @@ class PlayerProtonSwitch(private val player: Player) {
             AlertDialog.Builder(activity)
                 .setTitle(R.string.drivedeck_proton_switch_ask_title)
                 .setMessage(R.string.drivedeck_proton_switch_ask_message)
-                .setPositiveButton(R.string.drivedeck_proton_switch_ask_yes) { _, _ -> switchNow(fallback) }
+                .setPositiveButton(R.string.drivedeck_proton_switch_ask_yes) { _, _ -> switchNow(fallback, automatic = false) }
                 .setNegativeButton(R.string.drivedeck_proton_switch_ask_no) { _, _ ->
                     showStatus(null)
                     fallback()
@@ -105,10 +108,10 @@ class PlayerProtonSwitch(private val player: Player) {
         }
     }
 
-    private fun switchNow(fallback: () -> Unit) {
+    private fun switchNow(fallback: () -> Unit, automatic: Boolean) {
         player.onBuffering()
         showStatus(player.context.getString(R.string.drivedeck_proton_switch_switching))
-        ProtonQuickSwitch.requestSwitch(player.context) { result ->
+        ProtonQuickSwitch.requestSwitch(player.context, automatic) { result ->
             when (result) {
                 is ProtonQuickSwitch.Result.Switched -> {
                     showStatus(player.context.getString(R.string.drivedeck_proton_switch_continuing))
