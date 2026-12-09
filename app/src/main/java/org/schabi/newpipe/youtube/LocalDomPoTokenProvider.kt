@@ -9,6 +9,7 @@ import com.grack.nanojson.JsonWriter
 import org.schabi.newpipe.DownloaderImpl
 import org.schabi.newpipe.R
 import org.schabi.newpipe.SharedWebViewRuntime
+import org.schabi.newpipe.drivedeck.YoutubeIdentityLog
 import org.schabi.newpipe.extractor.services.youtube.YoutubePoTokenResult
 import org.schabi.newpipe.extractor.services.youtube.sabr.exception.SabrProtocolException
 import java.io.Closeable
@@ -64,6 +65,7 @@ object LocalDomPoTokenProvider {
         }
         sessionToClose.close()
         Log.i(TAG, "Invalidated rejected PO token minter")
+        YoutubeIdentityLog.token("rejected")
         warmUp()
     }
 
@@ -87,6 +89,17 @@ object LocalDomPoTokenProvider {
             }
         }
         Log.i(TAG, "Dropped the PO token minter of the previous address")
+        // Its visitor id, if it had finished starting (never waits for one still starting).
+        val retiredVisitor = if (stale.isDone && !stale.isCancelled) {
+            try {
+                stale.get().bootstrap.visitorData
+            } catch (_: Exception) {
+                null
+            }
+        } else {
+            null
+        }
+        YoutubeIdentityLog.token("dropped", visitorData = retiredVisitor)
         warmUp()
     }
 
@@ -105,6 +118,7 @@ object LocalDomPoTokenProvider {
                     }
                 }
                 val cause = error.cause ?: error
+                YoutubeIdentityLog.token("failed", message = cause.message.orEmpty())
                 throw SabrProtocolException(
                     "Global PO token initialization failed: ${cause.message}",
                     cause,
@@ -113,6 +127,7 @@ object LocalDomPoTokenProvider {
             if (!state.session.isExpired()) {
                 return state
             }
+            YoutubeIdentityLog.token("expired", visitorData = state.bootstrap.visitorData)
             synchronized(initializationLock) {
                 if (initializationTask === task) {
                     initializationTask = null
@@ -159,6 +174,12 @@ object LocalDomPoTokenProvider {
                         "Global PO minter ready client=${bootstrap.clientName} " +
                             "version=${bootstrap.clientVersion} " +
                             "binding=${bootstrap.binding}",
+                    )
+                    // DD: only a hash of the visitor id reaches the YouTube identity history.
+                    YoutubeIdentityLog.token(
+                        "ready",
+                        visitorData = bootstrap.visitorData,
+                        message = "${bootstrap.clientName} ${bootstrap.clientVersion}, ${bootstrap.binding} binding",
                     )
                     MintState(bootstrap, session, sessionPoToken)
                 } catch (error: Throwable) {

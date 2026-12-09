@@ -112,6 +112,12 @@ class PlayerMetadataController(private val player: Player) {
         // So does a live resolution override: the tracks of the next item are unrelated.
         player.liveQualityController.resetForNewVideo()
 
+        // DD: a seamless move to the next queue item while playing does not pass through
+        // onPlaying(), so count it here (once per load) for the YouTube identity history.
+        if (player.isPlaying) {
+            org.schabi.newpipe.drivedeck.YoutubeIdentityLog.playing(info, player.currentMetadata?.uuid)
+        }
+
         player.thumbnailController.initThumbnail(info.thumbnailUrl)
         player.historyController.registerStreamViewed()
         player.layoutController.updateStreamRelatedViews()
