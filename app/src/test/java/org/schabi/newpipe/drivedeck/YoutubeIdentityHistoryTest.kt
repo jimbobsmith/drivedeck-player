@@ -81,7 +81,7 @@ class YoutubeIdentityHistoryTest {
         val switch = events.first { it.type == "switch" }
         assertEquals("192.0.2.1", switch.fromIp)
         assertTrue(switch.automatic)
-        assertEquals(Current(server = "CA#12", ip = "192.0.2.50", since = 1_060_000L), history.current)
+        assertEquals(Current(server = "CA#12", ip = "192.0.2.50", since = 1_060_000L, stint = 1), history.current)
 
         val (now, before) = history.addresses()
         assertEquals("192.0.2.50", now.ip)
@@ -120,7 +120,7 @@ class YoutubeIdentityHistoryTest {
         history.record(Event(type = "switch", at = 0, result = "switched", server = "CA#1"))
         history.record(event("play", ip = "192.0.2.1"))
         history.record(event("play", ip = "192.0.2.2"))
-        assertEquals(Current(ip = "192.0.2.2"), history.current)
+        assertEquals(Current(ip = "192.0.2.2", stint = 2), history.current)
         assertEquals("", history.events().first().server)
     }
 
@@ -130,7 +130,22 @@ class YoutubeIdentityHistoryTest {
         history.observeServer("US#5")
         assertEquals(Current(server = "US#5", ip = "192.0.2.1"), history.current)
         history.observeServer("CH#3")
-        assertEquals(Current(server = "CH#3"), history.current)
+        assertEquals(Current(server = "CH#3", stint = 1), history.current)
+    }
+
+    @Test fun aServerChangedByHandStartsItsOwnStint() {
+        val history = YoutubeIdentityHistory(Clock())
+        history.observeServer("A#1")
+        history.record(event("play", ip = "192.0.2.1"))
+        history.observeServer("B#2")
+        history.record(event("block"))
+        history.record(event("play", ip = "192.0.2.2"))
+        val byKey = history.addresses().associateBy { it.key }
+        assertEquals(1, byKey.getValue("192.0.2.2").blocks)
+        assertEquals(1, byKey.getValue("192.0.2.2").plays)
+        assertEquals(0, byKey.getValue("192.0.2.1").blocks)
+        assertNull(byKey["server:B#2"])
+        assertNull("no Quick switch, so no time since one", byKey.getValue("192.0.2.2").medianTimeToBlockMs)
     }
 
     @Test fun onlyTheNewestEventsAreKept() {

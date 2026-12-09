@@ -42,6 +42,8 @@ class YoutubeIdentityHistory(
         val message: String = "",
         val action: String = "",
         val failed: List<String> = emptyList(),
+        /** The time on one address: a Quick switch, or a change outside this app, starts a new one. */
+        val stint: Int? = null,
     )
 
     data class Current(
@@ -49,6 +51,7 @@ class YoutubeIdentityHistory(
         val ip: String = "",
         val since: Long? = null,
         val visitor: String = "",
+        val stint: Int = 0,
     )
 
     enum class Verdict { GOOD, MIXED, BLOCKED, NEW }
@@ -87,7 +90,7 @@ class YoutubeIdentityHistory(
             if (event.ip.isNotEmpty() && current.ip.isNotEmpty() && event.ip != current.ip) {
                 // The address changed without a switch from this app (the VPN was changed by
                 // hand): the server we knew no longer applies.
-                current = Current(ip = event.ip)
+                current = Current(ip = event.ip, stint = current.stint + 1)
             }
             event = event.copy(
                 server = event.server.ifEmpty { current.server },
@@ -95,13 +98,15 @@ class YoutubeIdentityHistory(
                 sinceSwitchMs = current.since?.let { at - it },
                 // The PO token minter's visitor id is the one requests go out with.
                 visitor = event.visitor.ifEmpty { current.visitor },
+                stint = current.stint,
             )
         }
         if (event.type == SWITCH) event = event.copy(fromServer = current.server, fromIp = current.ip)
 
         current = if (event.type == SWITCH && event.result == SWITCHED) {
             // A new address: YouTube tells us which one with the next stream link.
-            Current(server = event.server, since = at)
+            event = event.copy(stint = current.stint + 1)
+            Current(server = event.server, since = at, stint = current.stint + 1)
         } else {
             current.copy(
                 server = event.server.takeIf { event.type != SWITCH && it.isNotEmpty() } ?: current.server,
@@ -133,6 +138,7 @@ class YoutubeIdentityHistory(
             put("ip", current.ip)
             current.since?.let { put("since", it) }
             put("visitor", current.visitor)
+            put("stint", current.stint)
         }
         state["events"] = list
         return JsonWriter.string(state)
@@ -156,6 +162,7 @@ class YoutubeIdentityHistory(
                     ip = cleanIp(it.getString("ip", "")),
                     since = (it["since"] as? Number)?.toLong(),
                     visitor = clip(it.getString("visitor", ""), 8),
+                    stint = (it["stint"] as? Number)?.toInt() ?: 0,
                 )
             }
         } catch (e: Exception) {
@@ -172,7 +179,7 @@ class YoutubeIdentityHistory(
     fun observeServer(server: String) {
         val name = clip(server, 40)
         if (name.isEmpty() || name == current.server) return
-        current = if (current.server.isNotEmpty()) Current(server = name) else current.copy(server = name)
+        current = if (current.server.isNotEmpty()) Current(server = name, stint = current.stint + 1) else current.copy(server = name)
     }
 
     companion object {
@@ -251,6 +258,7 @@ class YoutubeIdentityHistory(
                 server = clip(event.server, 40),
                 ip = cleanIp(event.ip),
                 sinceSwitchMs = event.sinceSwitchMs,
+                stint = event.stint,
             )
             return when (event.type) {
                 BLOCK -> where.copy(kind = clip(event.kind, 20), videoId = clip(event.videoId, 20), visitor = clip(event.visitor, 8))
@@ -264,6 +272,7 @@ class YoutubeIdentityHistory(
                     server = clip(event.server, 40),
                     ms = event.ms,
                     message = clip(event.message, 160),
+                    stint = event.stint,
                 )
                 RESET -> base.copy(failed = event.failed.map { clip(it, 20) }.filter(String::isNotEmpty))
                 else -> base
@@ -291,11 +300,19 @@ class YoutubeIdentityHistory(
          */
         fun summarize(events: List<Event>, now: Long): List<Address> {
             val sorted = events.sortedBy { it.at }
+            // The stored stint, or for events without one, counted from successful switches.
+            fun stints(): (Event) -> Int {
+                var counted = 0
+                return { event ->
+                    if (event.type == SWITCH && event.result == SWITCHED) counted++
+                    event.stint ?: counted
+                }
+            }
+            val stintOf = stints()
             val stintIp = HashMap<Int, Pair<String, String>>()
-            var stint = 0
             for (event in sorted) {
-                if (event.type == SWITCH && event.result == SWITCHED) stint++
-                else if (event.ip.isNotEmpty() && stint !in stintIp) stintIp[stint] = event.ip to event.server
+                val stint = stintOf(event)
+                if (event.type != SWITCH && event.ip.isNotEmpty() && stint !in stintIp) stintIp[stint] = event.ip to event.server
             }
 
             class Entry(val key: String, var ip: String, var lastAt: Long) {
@@ -308,9 +325,9 @@ class YoutubeIdentityHistory(
             }
             val byKey = LinkedHashMap<String, Entry>()
             val blockedStints = HashSet<Int>()
-            stint = 0
+            val stintAgain = stints()
             for (original in sorted) {
-                if (original.type == SWITCH && original.result == SWITCHED) stint++
+                val stint = stintAgain(original)
                 if (original.type != PLAY && original.type != BLOCK) continue
                 val learned = stintIp[stint]
                 val ip = if (original.ip.isEmpty() && learned != null &&
@@ -328,7 +345,8 @@ class YoutubeIdentityHistory(
                     entry.blocks++
                     entry.lastBlockAt = original.at
                     val since = original.sinceSwitchMs
-                    if (stint > 0 && since != null && blockedStints.add(stint)) entry.timesToBlock.add(since)
+                    // Only a stint started by a switch has a time since the switch.
+                    if (since != null && blockedStints.add(stint)) entry.timesToBlock.add(since)
                 }
             }
             return byKey.values.map { e ->
@@ -373,6 +391,7 @@ class YoutubeIdentityHistory(
             if (e.message.isNotEmpty()) put("message", e.message)
             if (e.action.isNotEmpty()) put("action", e.action)
             if (e.failed.isNotEmpty()) put("failed", JsonArray(e.failed))
+            e.stint?.let { put("stint", it) }
         }
 
         private fun fromJsonObject(o: JsonObject): Event? {
@@ -396,6 +415,7 @@ class YoutubeIdentityHistory(
                 message = o.getString("message", ""),
                 action = o.getString("action", ""),
                 failed = o.getArray("failed")?.mapNotNull { it as? String } ?: emptyList(),
+                stint = (o["stint"] as? Number)?.toInt(),
             )
         }
     }
