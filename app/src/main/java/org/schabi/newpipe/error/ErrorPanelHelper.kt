@@ -21,6 +21,7 @@ import org.schabi.newpipe.drivedeck.ProtonQuickSwitch
 import org.schabi.newpipe.drivedeck.YoutubeIdentityLog
 import org.schabi.newpipe.util.InfoCache
 import org.schabi.newpipe.extractor.NewPipe
+import org.schabi.newpipe.extractor.ServiceList
 import org.schabi.newpipe.extractor.exceptions.AccountTerminatedException
 import org.schabi.newpipe.extractor.exceptions.AgeRestrictedContentException
 import org.schabi.newpipe.extractor.exceptions.ContentNotAvailableException
@@ -149,7 +150,9 @@ class ErrorPanelHelper(
                 errorRetryButton.isVisible = true
             }
             if (ProtonBlockPolicy.classify(throwable) == ProtonBlockPolicy.Block.IP_BLOCK) {
-                YoutubeIdentityLog.block(ProtonBlockPolicy.Block.IP_BLOCK, errorInfo.request)
+                if (errorInfo.serviceName == ServiceList.YouTube.serviceInfo.name) {
+                    YoutubeIdentityLog.block(ProtonBlockPolicy.Block.IP_BLOCK, errorInfo.request)
+                }
                 offerProtonSwitch(errorInfo.request)
             }
         }

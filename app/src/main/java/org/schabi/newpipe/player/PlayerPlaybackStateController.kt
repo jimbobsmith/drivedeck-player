@@ -247,7 +247,10 @@ class PlayerPlaybackStateController(private val player: Player) {
         player.updateStreamRelatedViews()
 
         // DD: the YouTube identity history counts this load as played (once per load).
-        org.schabi.newpipe.drivedeck.YoutubeIdentityLog.playing(player.currentStreamInfo.orElse(null))
+        org.schabi.newpipe.drivedeck.YoutubeIdentityLog.playing(
+            player.currentStreamInfo.orElse(null),
+            player.currentMetadata?.uuid,
+        )
 
         player.currentStreamInfo.orElse(null)?.let { streamInfo ->
             if (streamInfo.isRoundPlayStream()) {

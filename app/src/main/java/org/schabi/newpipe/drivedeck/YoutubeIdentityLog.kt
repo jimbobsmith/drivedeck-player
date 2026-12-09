@@ -69,10 +69,12 @@ object YoutubeIdentityLog {
     }
 
     private fun save(history: YoutubeIdentityHistory) {
-        val text = history.toJson()
         val target = file ?: return
         writer.execute {
             try {
+                // Taken when the write runs, on the one writer thread, so an older snapshot can
+                // never overwrite a newer one (for example after Clear history).
+                val text = history.toJson()
                 val temporary = File(target.parentFile, "$FILE.tmp")
                 temporary.writeText(text)
                 if (!temporary.renameTo(target)) {
@@ -92,8 +94,12 @@ object YoutubeIdentityLog {
         save(history)
     }
 
-    /** YouTube refused this device's address (bot check, 429 or 403 on a stream). */
-    fun block(kind: ProtonBlockPolicy.Block, url: String?) = record(
+    /**
+     * YouTube refused this device's address (bot check, 429 or 403 on a stream). [info] is the
+     * failing load's resolved stream info when there is one: its links carry the address.
+     */
+    @JvmOverloads
+    fun block(kind: ProtonBlockPolicy.Block, url: String?, info: StreamInfo? = null) = record(
         Event(
             type = YoutubeIdentityHistory.BLOCK,
             at = 0,
@@ -103,8 +109,23 @@ object YoutubeIdentityLog {
                 ProtonBlockPolicy.Block.STREAM_403 -> "stream-403"
             },
             videoId = YoutubeIdentityHistory.videoIdOf(url),
+            ip = exitIpOf(info),
         ),
     )
+
+    /** The address YouTube wrote into [info]'s stream links, or "". */
+    private fun exitIpOf(info: StreamInfo?): String {
+        if (info == null) return ""
+        return YoutubeIdentityHistory.exitIpFromUrls(
+            sequence<String?> {
+                yield(info.dashMpdUrl)
+                yield(info.hlsUrl)
+                info.videoStreams.take(3).forEach { yield(it.content) }
+                info.audioStreams.take(3).forEach { yield(it.content) }
+                info.videoOnlyStreams.take(3).forEach { yield(it.content) }
+            },
+        )
+    }
 
     /** A Quick switch this app asked for finished. [result] is the Proton app's answer. */
     fun switched(result: ProtonQuickSwitch.Result, automatic: Boolean, ms: Long) {
@@ -137,6 +158,7 @@ object YoutubeIdentityLog {
      * The PO token minter changed: ready (with the visitor id YouTube handed out), rejected by
      * YouTube, dropped after a switch, or failed to start. Only a hash of the visitor id is kept.
      */
+    @JvmOverloads
     fun token(action: String, visitorData: String? = null, ageMs: Long? = null, message: String = "") = record(
         Event(
             type = YoutubeIdentityHistory.TOKEN,
@@ -149,28 +171,22 @@ object YoutubeIdentityLog {
     )
 
     /**
-     * [info] started playing. Recorded once per video load, for YouTube only, with the address
-     * YouTube wrote into the stream links.
+     * [info] is playing as queue item [load] (its id is new for every queue item, so reopening a
+     * video counts again). Recorded once per item and resolved info, so the reload after a switch
+     * (fresh info) counts too, for YouTube only, with the address YouTube wrote into the links.
      */
-    fun playing(info: StreamInfo?) {
+    fun playing(info: StreamInfo?, load: String?) {
         try {
             if (info == null || info.serviceId != YOUTUBE_SERVICE_ID) return
-            val key = "${info.id}@${System.identityHashCode(info)}"
+            val key = "$load@${System.identityHashCode(info)}"
             if (key == lastPlayKey) return
             lastPlayKey = key
-            val urls = sequence<String?> {
-                yield(info.dashMpdUrl)
-                yield(info.hlsUrl)
-                info.videoStreams.take(3).forEach { yield(it.content) }
-                info.audioStreams.take(3).forEach { yield(it.content) }
-                info.videoOnlyStreams.take(3).forEach { yield(it.content) }
-            }
             record(
                 Event(
                     type = YoutubeIdentityHistory.PLAY,
                     at = 0,
                     videoId = info.id.take(20),
-                    ip = YoutubeIdentityHistory.exitIpFromUrls(urls),
+                    ip = exitIpOf(info),
                 ),
             )
         } catch (e: Exception) {
@@ -178,5 +194,5 @@ object YoutubeIdentityLog {
         }
     }
 
-    private const val YOUTUBE_SERVICE_ID = 0
+    const val YOUTUBE_SERVICE_ID = 0
 }

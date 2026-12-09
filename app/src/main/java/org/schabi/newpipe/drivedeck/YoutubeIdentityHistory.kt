@@ -86,6 +86,14 @@ class YoutubeIdentityHistory(
         if (raw.type !in TYPES) return null
         val at = now()
         var event = sanitize(raw).copy(at = at)
+        // A minter dropped after a switch belongs to the old address: it keeps its own visitor
+        // and must not change where the device is now.
+        val retired = event.type == TOKEN && event.action == DROPPED
+        if (retired) {
+            events.add(event)
+            while (events.size > max) events.removeAt(0)
+            return event
+        }
         if (event.type == BLOCK || event.type == PLAY || event.type == TOKEN) {
             if (event.ip.isNotEmpty() && current.ip.isNotEmpty() && event.ip != current.ip) {
                 // The address changed without a switch from this app (the VPN was changed by
@@ -190,6 +198,7 @@ class YoutubeIdentityHistory(
         const val PLAY = "play"
         const val TOKEN = "token"
         const val SWITCHED = "switched"
+        const val DROPPED = "dropped"
         private val TYPES = setOf(BLOCK, SWITCH, RESET, PLAY, TOKEN)
         private const val RECENT_BLOCK_MS = 24 * 60 * 60_000L
         private val IPV4 = Regex("""^(?:\d{1,3}\.){3}\d{1,3}$""")

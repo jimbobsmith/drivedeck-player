@@ -42,8 +42,11 @@ class PlayerProtonSwitch(private val player: Player) {
      */
     fun handle(error: PlaybackException, fallback: () -> Unit): Boolean {
         val block = ProtonBlockPolicy.classify(error) ?: return false
-        // Every block goes into the YouTube identity history, whatever the setting.
-        YoutubeIdentityLog.block(block, player.currentMetadata?.url)
+        // Every YouTube block goes into the YouTube identity history, whatever the setting.
+        // The status codes alone could come from any service.
+        if (player.currentMetadata?.serviceId == YoutubeIdentityLog.YOUTUBE_SERVICE_ID) {
+            YoutubeIdentityLog.block(block, player.currentMetadata?.url, player.currentStreamInfo.orElse(null))
+        }
         val context = player.context
         val mode = ProtonBlockPolicy.Mode.of(
             player.prefs.getString(context.getString(R.string.drivedeck_proton_switch_key), null)

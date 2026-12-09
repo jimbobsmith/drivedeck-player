@@ -89,7 +89,17 @@ object LocalDomPoTokenProvider {
             }
         }
         Log.i(TAG, "Dropped the PO token minter of the previous address")
-        YoutubeIdentityLog.token("dropped")
+        // Its visitor id, if it had finished starting (never waits for one still starting).
+        val retiredVisitor = if (stale.isDone && !stale.isCancelled) {
+            try {
+                stale.get().bootstrap.visitorData
+            } catch (_: Exception) {
+                null
+            }
+        } else {
+            null
+        }
+        YoutubeIdentityLog.token("dropped", visitorData = retiredVisitor)
         warmUp()
     }
 

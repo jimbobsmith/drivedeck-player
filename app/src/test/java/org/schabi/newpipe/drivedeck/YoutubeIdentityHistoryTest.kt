@@ -148,6 +148,18 @@ class YoutubeIdentityHistoryTest {
         assertNull("no Quick switch, so no time since one", byKey.getValue("192.0.2.2").medianTimeToBlockMs)
     }
 
+    @Test fun aDroppedMinterKeepsItsOwnVisitorAndDoesNotMoveTheDevice() {
+        val history = YoutubeIdentityHistory(Clock())
+        history.record(Event(type = "token", at = 0, action = "ready", visitor = "aaaaaaaa"))
+        history.record(Event(type = "switch", at = 0, result = "switched", server = "CA#1"))
+        history.record(Event(type = "token", at = 0, action = "dropped", visitor = "aaaaaaaa"))
+        val dropped = history.events().first()
+        assertEquals("aaaaaaaa", dropped.visitor)
+        assertEquals("", dropped.server)
+        assertEquals("", history.current.visitor)
+        assertEquals("CA#1", history.current.server)
+    }
+
     @Test fun onlyTheNewestEventsAreKept() {
         val history = YoutubeIdentityHistory(Clock(), max = 3)
         listOf("a", "b", "c", "d", "e").forEach { history.record(Event(type = "play", at = 0, videoId = it)) }
