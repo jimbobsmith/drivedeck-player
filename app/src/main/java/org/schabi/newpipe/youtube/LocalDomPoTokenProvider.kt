@@ -34,19 +34,35 @@ object LocalDomPoTokenProvider {
     }
 
     fun getPlayerPoToken(videoId: String): YoutubePoTokenResult {
-        val state = getState()
-        val token = when (state.bootstrap.binding) {
-            YoutubePoTokenBinding.CONTENT -> state.session.mint(videoId)
-            YoutubePoTokenBinding.SESSION -> requireNotNull(state.sessionPoToken).clone()
-            YoutubePoTokenBinding.NONE -> throw SabrProtocolException(
-                "YouTube home does not enable a supported PO token binding",
+        while (true) {
+            val (task, state) = getState()
+            val token = try {
+                when (state.bootstrap.binding) {
+                    YoutubePoTokenBinding.CONTENT -> state.session.mint(videoId)
+                    YoutubePoTokenBinding.SESSION -> requireNotNull(state.sessionPoToken).clone()
+                    YoutubePoTokenBinding.NONE -> throw SabrProtocolException(
+                        "YouTube home does not enable a supported PO token binding",
+                    )
+                }
+            } catch (error: SabrProtocolException) {
+                // A reset closed this minter while it was minting: use the new one.
+                if (isRetired(task)) continue
+                throw error
+            }
+            // Checked last, at the handoff: a reset (new exit address) since getState() means the
+            // token and visitor data belong to the old address, so build them again from the
+            // current minter. A reset after this line is a request already on its way.
+            if (isRetired(task)) continue
+            return YoutubePoTokenResult(
+                state.bootstrap.visitorData,
+                state.bootstrap.clientVersion,
+                Base64.getUrlEncoder().withoutPadding().encodeToString(token),
             )
         }
-        return YoutubePoTokenResult(
-            state.bootstrap.visitorData,
-            state.bootstrap.clientVersion,
-            Base64.getUrlEncoder().withoutPadding().encodeToString(token),
-        )
+    }
+
+    private fun isRetired(task: FutureTask<MintState>): Boolean {
+        return synchronized(initializationLock) { initializationTask !== task }
     }
 
     fun invalidate() {
@@ -90,7 +106,7 @@ object LocalDomPoTokenProvider {
         warmUp()
     }
 
-    private fun getState(): MintState {
+    private fun getState(): Pair<FutureTask<MintState>, MintState> {
         while (true) {
             val task = ensureInitializationTask()
             val state = try {
@@ -112,10 +128,9 @@ object LocalDomPoTokenProvider {
             }
             // A reset (new exit address) may have retired this task while we waited on it: its
             // visitor data belongs to the old address, so ask again for the current one.
-            val retired = synchronized(initializationLock) { initializationTask !== task }
-            if (retired) continue
+            if (isRetired(task)) continue
             if (!state.session.isExpired()) {
-                return state
+                return task to state
             }
             synchronized(initializationLock) {
                 if (initializationTask === task) {
