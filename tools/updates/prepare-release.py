@@ -11,6 +11,8 @@ import zipfile
 
 PACKAGES = {"com.drivedeck.player.test": "player-test-", "com.drivedeck.player": "player-release-"}
 ABIS = {"arm64-v8a", "armeabi-v7a", "x86", "x86_64"}
+# Highest minimum Android SDK a release may declare. Upstream PipePipe v5.6.2 (#68) raised the app to 24 (Android 7.0).
+MAX_MIN_SDK = 24
 
 
 def run(arguments):
@@ -25,7 +27,7 @@ def parse_badging(text):
     if not match:
         raise ValueError("APK package/version metadata missing")
     minimum = re.search(r"^(?:minSdkVersion|sdkVersion):'(\d+)'", text, re.M)
-    if not minimum or int(minimum[1]) > 23:
+    if not minimum or int(minimum[1]) > MAX_MIN_SDK:
         raise ValueError("Unexpected minimum Android SDK")
     return {"packageName": match[1], "versionCode": int(match[2]), "versionName": match[3]}
 

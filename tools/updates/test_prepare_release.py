@@ -26,8 +26,11 @@ class ReleaseContractTest(unittest.TestCase):
         self.assertEqual(204, metadata["versionCode"])
         legacy = release.parse_badging("package: name='com.drivedeck.player.test' versionCode='204' versionName='0.1.0-alpha02'\nsdkVersion:'23'\n")
         self.assertEqual(metadata, legacy)
-        with self.assertRaises(ValueError):
-            release.parse_badging("package: name='x' versionCode='0' versionName='x'\nsdkVersion:'30'\n")
+        current = release.parse_badging("package: name='com.drivedeck.player.test' versionCode='1004' versionName='0.1.0-alpha10'\nminSdkVersion:'24'\n")
+        self.assertEqual(1004, current["versionCode"])
+        for minimum in ("25", "30"):
+            with self.assertRaises(ValueError):
+                release.parse_badging("package: name='x' versionCode='0' versionName='x'\nsdkVersion:'" + minimum + "'\n")
 
     def test_manifest_refuses_wrong_channel_and_incomplete_universal_archive(self):
         with tempfile.TemporaryDirectory(prefix="dd-updater-") as directory:
