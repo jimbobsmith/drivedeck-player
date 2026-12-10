@@ -17,8 +17,10 @@ import org.schabi.newpipe.MainActivity
 import org.schabi.newpipe.R
 import org.schabi.newpipe.drivedeck.ProtonBlockPolicy
 import org.schabi.newpipe.drivedeck.ProtonQuickSwitch
+import org.schabi.newpipe.drivedeck.YoutubeIdentityLog
 import org.schabi.newpipe.util.InfoCache
 import org.schabi.newpipe.extractor.NewPipe
+import org.schabi.newpipe.extractor.ServiceList
 import org.schabi.newpipe.extractor.exceptions.AccountTerminatedException
 import org.schabi.newpipe.extractor.exceptions.AgeRestrictedContentException
 import org.schabi.newpipe.extractor.exceptions.ContentNotAvailableException
@@ -161,6 +163,9 @@ class ErrorPanelHelper(
                 errorRetryButton.isVisible = true
             }
             if (ProtonBlockPolicy.classify(throwable) == ProtonBlockPolicy.Block.IP_BLOCK) {
+                if (errorInfo.serviceName == ServiceList.YouTube.serviceInfo.name) {
+                    YoutubeIdentityLog.block(ProtonBlockPolicy.Block.IP_BLOCK, errorInfo.request)
+                }
                 offerProtonSwitch(errorInfo.request)
             }
         }
@@ -202,7 +207,7 @@ class ErrorPanelHelper(
         errorRetryButton.isVisible = false
         errorServiceExplanationTextView.setText(R.string.drivedeck_proton_switch_switching)
         errorServiceExplanationTextView.isVisible = true
-        ProtonQuickSwitch.requestSwitch(context) { result ->
+        ProtonQuickSwitch.requestSwitch(context, automatic) { result ->
             if (errorDisposable?.isDisposed != false) return@requestSwitch
             when (result) {
                 is ProtonQuickSwitch.Result.Switched -> {

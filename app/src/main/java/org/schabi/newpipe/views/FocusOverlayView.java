@@ -67,10 +67,18 @@ public final class FocusOverlayView extends Drawable implements
 
     private WeakReference<View> focused;
 
+    /** A dark line inside the white frame, so the frame shows on white pictures too. */
+    private final Paint innerPaint = new Paint();
+
     public FocusOverlayView(final Context context) {
+        // DriveDeck #72: 2 px could not be seen from a couch; a 3 dp frame with a dark edge can.
+        final float density = context.getResources().getDisplayMetrics().density;
         rectPaint.setStyle(Paint.Style.STROKE);
-        rectPaint.setStrokeWidth(2);
+        rectPaint.setStrokeWidth(3 * density);
         rectPaint.setColor(context.getResources().getColor(R.color.white));
+        innerPaint.setStyle(Paint.Style.STROKE);
+        innerPaint.setStrokeWidth(density);
+        innerPaint.setColor(0xCC000000);
     }
 
     @Override
@@ -157,6 +165,9 @@ public final class FocusOverlayView extends Drawable implements
     public void draw(@NonNull final Canvas canvas) {
         if (!isInTouchMode && focusRect.width() != 0) {
             canvas.drawRect(focusRect, rectPaint);
+            final float inset = rectPaint.getStrokeWidth() / 2 + innerPaint.getStrokeWidth() / 2;
+            canvas.drawRect(focusRect.left + inset, focusRect.top + inset,
+                    focusRect.right - inset, focusRect.bottom - inset, innerPaint);
         }
     }
 
@@ -180,7 +191,18 @@ public final class FocusOverlayView extends Drawable implements
      * equal to the overlayView bounds
      * */
     private boolean shouldClearFocusRect(@Nullable final View focusedView, final Rect focusedRect) {
-        return focusedView == null || focusedRect.equals(getBounds());
+        return focusedView == null || focusedRect.equals(getBounds())
+                || isFullscreenParking(focusedView, focusedRect);
+    }
+
+    /**
+     * DriveDeck #72: the remote's focus rests on an invisible view over the player while its
+     * controls are hidden. Over a fullscreen video that is no place to draw a frame; over the
+     * small player on the video page the frame shows that OK opens the video.
+     */
+    private boolean isFullscreenParking(@NonNull final View focusedView, final Rect focusedRect) {
+        return focusedView.getId() == R.id.tv_focus_parking
+                && focusedRect.height() >= getBounds().height() * 9 / 10;
     }
 
     public static void setupFocusObserver(final Dialog dialog) {

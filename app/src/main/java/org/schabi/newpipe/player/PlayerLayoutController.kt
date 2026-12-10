@@ -181,6 +181,7 @@ class PlayerLayoutController(private val player: Player) {
 
         binding.moreOptionsButton.animateRotation(
             Player.DEFAULT_CONTROLS_DURATION.toLong(), 0)
+        player.gestureController.tvRemote.applyLayout()
     }
 
     /**

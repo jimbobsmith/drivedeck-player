@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- DriveDeck #72: TV remote support. -->
+<resources>
+    <!-- The invisible view that holds the remote's focus while the player controls are hidden. -->
+    <item name="tv_focus_parking" type="id" />
+</resources>

@@ -481,6 +481,18 @@ class VideoDetailFragment : BaseStateFragment<StreamInfo>(), BackPressable,
             return true
         }
         val player = player
+        // DriveDeck #76: on a TV, Back from a fullscreen video closes the player and returns to
+        // the list it was opened from, like the YouTube TV app; the video page is skipped.
+        val sheet = sheet
+        if (player != null && player.isFullscreen && DeviceUtils.isTv(requireContext())
+            && sheet != null) {
+            player.pause()
+            player.changeFullscreen(false)
+            setAutoPlay(false)
+            // Hiding the sheet stops the player, as its close button does.
+            sheet.hide()
+            return true
+        }
         // In fullscreen the first back press only leaves fullscreen
         if (player != null && player.isFullscreen) {
             if (!DeviceUtils.isTablet(requireContext())) {

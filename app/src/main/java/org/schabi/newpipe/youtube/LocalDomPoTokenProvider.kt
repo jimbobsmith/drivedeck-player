@@ -9,6 +9,7 @@ import com.grack.nanojson.JsonWriter
 import org.schabi.newpipe.DownloaderImpl
 import org.schabi.newpipe.R
 import org.schabi.newpipe.SharedWebViewRuntime
+import org.schabi.newpipe.drivedeck.YoutubeIdentityLog
 import org.schabi.newpipe.extractor.exceptions.AntiBotException
 import org.schabi.newpipe.extractor.services.youtube.YoutubePoTokenResult
 import org.schabi.newpipe.extractor.services.youtube.sabr.exception.SabrProtocolException
@@ -44,17 +45,48 @@ object LocalDomPoTokenProvider {
     }
 
     fun getPlayerPoToken(videoId: String): YoutubePoTokenResult {
-        val state = getState()
-        return YoutubePoTokenResult(
-            state.bootstrap.visitorData,
-            state.bootstrap.clientVersion,
-            encodeToken(mint(state, videoId)),
-        )
+        return withCurrentMinter(videoId) { state, token ->
+            YoutubePoTokenResult(
+                state.bootstrap.visitorData,
+                state.bootstrap.clientVersion,
+                encodeToken(token),
+            )
+        }
     }
 
     fun mintPlayerPoToken(videoId: String): MintedPlayerPoToken {
-        val state = getState()
-        return MintedPlayerPoToken(mint(state, videoId), state.generation)
+        return withCurrentMinter(videoId) { state, token ->
+            MintedPlayerPoToken(token, state.generation)
+        }
+    }
+
+    /**
+     * DD: mints with the current minter and builds the result, but never hands out one that a
+     * reset (new exit address) retired on the way: its token and visitor data belong to the old
+     * address, so they are built again from the minter that replaced it.
+     */
+    private inline fun <T> withCurrentMinter(
+        videoId: String,
+        build: (MintState, ByteArray) -> T,
+    ): T {
+        while (true) {
+            val (task, state) = getState()
+            val token = try {
+                mint(state, videoId)
+            } catch (error: SabrProtocolException) {
+                // A reset closed this minter while it was minting: use the new one.
+                if (isRetired(task)) continue
+                throw error
+            }
+            // Checked last, at the handoff. A reset after this line is a request already on its
+            // way.
+            if (isRetired(task)) continue
+            return build(state, token)
+        }
+    }
+
+    private fun isRetired(task: FutureTask<MintState>): Boolean {
+        return synchronized(initializationLock) { initializationTask !== task }
     }
 
     /** Generation of the minter that produced [token], or null when it was not minted recently. */
@@ -106,10 +138,45 @@ object LocalDomPoTokenProvider {
         }
         sessionToClose.close()
         Log.i(TAG, "Invalidated rejected PO token minter")
+        YoutubeIdentityLog.token("rejected")
         warmUp()
     }
 
-    private fun getState(): MintState {
+    /**
+     * The exit address changed: the minter is bound to visitor data fetched from the old one, so
+     * discard it and start a new one that fetches fresh visitor data. Unlike [invalidate], this
+     * also replaces a minter that is still starting up.
+     */
+    fun resetForNewAddress() {
+        val stale: FutureTask<MintState>
+        synchronized(initializationLock) {
+            stale = initializationTask ?: return
+            initializationTask = null
+        }
+        // Close what it built, whether it finishes now or later.
+        initializationExecutor.execute {
+            try {
+                stale.get().session.close()
+            } catch (_: Exception) {
+                // It never finished starting, so there is nothing to close.
+            }
+        }
+        Log.i(TAG, "Dropped the PO token minter of the previous address")
+        // Its visitor id, if it had finished starting (never waits for one still starting).
+        val retiredVisitor = if (stale.isDone && !stale.isCancelled) {
+            try {
+                stale.get().bootstrap.visitorData
+            } catch (_: Exception) {
+                null
+            }
+        } else {
+            null
+        }
+        YoutubeIdentityLog.token("dropped", visitorData = retiredVisitor)
+        warmUp()
+    }
+
+    private fun getState(): Pair<FutureTask<MintState>, MintState> {
         while (true) {
             val task = ensureInitializationTask()
             val state = try {
@@ -124,6 +191,7 @@ object LocalDomPoTokenProvider {
                     }
                 }
                 val cause = error.cause ?: error
+                YoutubeIdentityLog.token("failed", message = cause.message.orEmpty())
                 // keep anti-bot blocks unwrapped so the error panel shows the matching hint/action
                 if (cause is AntiBotException) throw cause
                 throw SabrProtocolException(
@@ -131,9 +199,13 @@ object LocalDomPoTokenProvider {
                     cause,
                 )
             }
+            // A reset (new exit address) may have retired this task while we waited on it: its
+            // visitor data belongs to the old address, so ask again for the current one.
+            if (isRetired(task)) continue
             if (!state.session.isExpired()) {
-                return state
+                return task to state
             }
+            YoutubeIdentityLog.token("expired", visitorData = state.bootstrap.visitorData)
             synchronized(initializationLock) {
                 if (initializationTask === task) {
                     initializationTask = null
@@ -180,6 +252,12 @@ object LocalDomPoTokenProvider {
                         "Global PO minter ready client=${bootstrap.clientName} " +
                             "version=${bootstrap.clientVersion} " +
                             "binding=${bootstrap.binding}",
+                    )
+                    // DD: only a hash of the visitor id reaches the YouTube identity history.
+                    YoutubeIdentityLog.token(
+                        "ready",
+                        visitorData = bootstrap.visitorData,
+                        message = "${bootstrap.clientName} ${bootstrap.clientVersion}, ${bootstrap.binding} binding",
                     )
                     MintState(
                         bootstrap,

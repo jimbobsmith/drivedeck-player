@@ -35,6 +35,44 @@ Code: `drivedeck/ProtonBlockPolicy.kt` (rules, JVM-tested), `drivedeck/ProtonQui
 
 Android grants a `normal` custom permission only to apps installed or updated after the app that defines it. If DD PipePipe was installed before the Proton app, the setting says so and asks the user to reinstall or update DD PipePipe once. The Proton project has been asked to replace the permission with a reply target and a caller allowlist.
 
+## Fresh YouTube identity on the new address
+
+When the Proton app reports a switch (`Result.Switched`), `ProtonQuickSwitch` runs `YoutubeIdentityReset` before it tells the player or the video page, so the first request on the new address is already clean. It covers the player, the video page and **Switch server now** alike.
+
+| Forgotten | Why |
+| --- | --- |
+| The global PO token minter (`LocalDomPoTokenProvider.resetForNewAddress()`), including one still starting up | It is bound to the visitor data YouTube gave the old address; a new one fetches fresh visitor data from YouTube's home page |
+| The CAPTCHA cookie (`recaptcha_cookies_key`, and the running downloader's copy) | Sent on every request, and earned on the old address |
+| Resolved stream info (`InfoCache`) | Its URLs belong to the old address |
+
+**Never touched:** the YouTube sign-in (`youtube_cookies_key` and its PO token), restricted mode, subscriptions, history, playlists and all other settings. A signed-in user stays signed in; the account is their identity then, and resetting could only log them out.
+
+DD PipePipe keeps no other YouTube identity. Requests carry only explicit cookies (the downloader has no cookie jar), the extractor holds no visitor id between requests, and the WebView runtime that mints tokens has network loads blocked and DOM storage off. A step that fails is logged and the others still run.
+
+Tests: `YoutubeIdentityResetTest` (JVM). Not proven: a real block and switch on a Fire TV (field gate in #56).
+
+## YouTube identity history
+
+**Settings → Player → YouTube identity history** keeps, on this device only, what happened to the YouTube identity (`drivedeck/YoutubeIdentityHistory.kt` rules, JVM-tested; `drivedeck/YoutubeIdentityLog.kt` file and hooks; `settings/YoutubeIdentityHistoryFragment.kt` screen).
+
+| Event | Recorded when | Holds |
+| --- | --- | --- |
+| Block | The bot check (video page or player), or HTTP 429/403 on a stream, whatever the setting | Kind, video id, server, address, time since the last switch, visitor hash |
+| Switch | Every Quick switch DD PipePipe asked for, once however many players waited | Result, automatic or asked by the user, from server/address, to server (from the Proton message, which the Fire TV app's result has no field for), how long it took, the message |
+| Reset | After each switch | Steps that failed (CAPTCHA cookie, stream cache, PO token minter) |
+| Token | The PO token minter is ready (visitor hash, client version, binding), rejected by YouTube, dropped after a switch, expired, or failed to start | Action, visitor hash, message |
+| Play | A YouTube video started playing, once per load | Video id, server, address, visitor hash of the minter |
+
+The address is the one YouTube wrote into its own stream links (`ip=`), so no third party is asked. If the address changes without a switch (VPN changed by hand), the server and switch time are forgotten rather than guessed.
+
+**Never stored:** visitor ids, PO tokens, cookies, the YouTube sign-in. Only the first 8 hex digits of a SHA-256 hash of the visitor id, enough to see when it changed. Every event type has a fixed field list (`sanitize`). The file is `dd-youtube-identity-history.json` in the app's private files, keeps the newest 500 events, and is not part of settings export or media sync.
+
+**The screen**, status first: where the device is now and how that address has done; one row per address with a verdict (✓ Good: 3+ plays, never blocked; ▲ Blocked before; ✕ Blocked in the last day, nothing played since; ○ Not enough plays), plays, blocks, share that worked, median time from a switch to the first block, last block; then the newest 100 events; then **Clear history** (asks first), only when there is history. Every row can take D-pad focus, so a Fire TV remote scrolls through all of it.
+
+**"IP reputation".** YouTube publishes no reputation for addresses, and generic reputation services only say "VPN / data centre", which is true of every Proton server. This record is the practical answer.
+
+**Next: tell the Proton app.** A paste-ready request asks the Proton API Clients project for a current-server query (with the exit address), `server` in the Fire TV result, and a `report` request so players can say "YouTube blocked this server" and Quick switch ranks it lower. The players will send reports only to a Proton app that lists `report` in its capabilities.
+
 ## Testing without a VPN
 
 `tools/proton-mock` is a stand-in APK (`com.drivedeck.protonmock`) that answers the same broadcast. Only debug builds of DD PipePipe look for it. It defines the same permission, so install it only on a device or emulator without the real Proton app, and install it **before** DD PipePipe.

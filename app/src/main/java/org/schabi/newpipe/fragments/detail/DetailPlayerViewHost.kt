@@ -90,12 +90,13 @@ class DetailPlayerViewHost(
 
         if (fullscreen && DeviceUtils.isTv(fragment.context)) {
             // The focus is still on the detail page's thumbnail (drawn as a white frame) or on
-            // the overlay button, both underneath the fullscreen player. Hand it to the player.
+            // the overlay button, both underneath the fullscreen player. Hand it to the player:
+            // play/pause when the controls are up, else the player itself (DriveDeck #72).
             thumbnail.root.clearFocus()
             player.rootView.post {
                 val current = host.player
                 if (current != null && current.isFullscreen) {
-                    current.binding.playPauseButton.requestFocus()
+                    current.gestureController.tvRemote.focusPlayer()
                 }
             }
         }

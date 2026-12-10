@@ -246,6 +246,12 @@ class PlayerPlaybackStateController(private val player: Player) {
 
         player.updateStreamRelatedViews()
 
+        // DD: the YouTube identity history counts this load as played (once per load).
+        org.schabi.newpipe.drivedeck.YoutubeIdentityLog.playing(
+            player.currentStreamInfo.orElse(null),
+            player.currentMetadata?.uuid,
+        )
+
         player.currentStreamInfo.orElse(null)?.let { streamInfo ->
             if (streamInfo.isRoundPlayStream()) {
                 player.autoQueueController.scheduleRoundPlayAutoQueue(streamInfo)
@@ -269,7 +275,8 @@ class PlayerPlaybackStateController(private val player: Player) {
             // (bottom sheet / sticky player) must not steal the D-pad focus from the
             // page content, e.g. when returning from another activity
             if (!player.isQueueVisible
-                    && (player.isFullscreen || player.popupPlayerSelected())) {
+                    && (player.isFullscreen || player.popupPlayerSelected())
+                    && player.gestureController.tvRemote.allowsPlayPauseFocusOnStateChange()) {
                 player.binding.playPauseButton.requestFocus()
             }
         }
@@ -317,7 +324,8 @@ class PlayerPlaybackStateController(private val player: Player) {
                 // Same as in onPlaying(): an embedded player must not steal focus from
                 // the detail page content, e.g. the comments list
                 if (!player.isQueueVisible
-                        && (player.isFullscreen || player.popupPlayerSelected())) {
+                        && (player.isFullscreen || player.popupPlayerSelected())
+                        && player.gestureController.tvRemote.allowsPlayPauseFocusOnStateChange()) {
                     player.binding.playPauseButton.requestFocus()
                 }
             }

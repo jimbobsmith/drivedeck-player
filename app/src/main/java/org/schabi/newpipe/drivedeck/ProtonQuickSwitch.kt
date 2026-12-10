@@ -64,6 +64,10 @@ object ProtonQuickSwitch {
     private var receiver: BroadcastReceiver? = null
     private var timeout: Runnable? = null
 
+    /** When the running switch was asked for, and whether the first asker was automatic (history). */
+    private var startedAt = 0L
+    private var startedAutomatic = false
+
     fun candidates(): List<String> =
         if (BuildConfig.DEBUG) listOf(PROTON_PACKAGE, MOCK_PACKAGE) else listOf(PROTON_PACKAGE)
 
@@ -80,18 +84,28 @@ object ProtonQuickSwitch {
 
     /**
      * Ask for a Quick switch. A second request while one runs waits for the same answer, so two
-     * players never stack switches. [done] runs on the main thread.
+     * players never stack switches. [done] runs on the main thread. [automatic] says whether the
+     * app asked by itself (a block) rather than the user, for the YouTube identity history.
      */
+    @JvmOverloads
     @Synchronized
-    fun requestSwitch(context: Context, done: (Result) -> Unit) {
+    fun requestSwitch(context: Context, automatic: Boolean = false, done: (Result) -> Unit) {
         val app = context.applicationContext
         val target = when (val status = status(app)) {
-            Status.NotInstalled -> return post(done, Result.NotInstalled)
-            Status.NoPermission -> return post(done, Result.NoPermission)
+            Status.NotInstalled -> {
+                YoutubeIdentityLog.switched(Result.NotInstalled, automatic, 0)
+                return post(done, Result.NotInstalled)
+            }
+            Status.NoPermission -> {
+                YoutubeIdentityLog.switched(Result.NoPermission, automatic, 0)
+                return post(done, Result.NoPermission)
+            }
             is Status.Ready -> status.packageName
         }
         waiting.add(done)
         if (receiver != null) return
+        startedAt = System.currentTimeMillis()
+        startedAutomatic = automatic
 
         val listener = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
@@ -128,6 +142,9 @@ object ProtonQuickSwitch {
         val callbacks = waiting.toList()
         waiting.clear()
         Log.i(TAG, "quick switch finished: $result")
+        YoutubeIdentityLog.switched(result, startedAutomatic, System.currentTimeMillis() - startedAt)
+        // A new address must not be linked to the old one: forget what YouTube handed it.
+        if (result is Result.Switched) YoutubeIdentityReset.resetAfterAddressChange(context)
         callbacks.forEach { post(it, result) }
     }
 

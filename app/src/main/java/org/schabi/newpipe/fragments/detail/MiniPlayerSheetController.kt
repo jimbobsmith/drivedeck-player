@@ -12,11 +12,13 @@ import com.google.android.material.appbar.AppBarLayout
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import org.schabi.newpipe.R
 import org.schabi.newpipe.databinding.FragmentVideoDetailBinding
+import org.schabi.newpipe.drivedeck.TvFocusMemory
 import org.schabi.newpipe.extractor.stream.StreamInfo
 import org.schabi.newpipe.fragments.list.comments.CommentReplyFragment
 import org.schabi.newpipe.fragments.list.comments.CommentsFragment
 import org.schabi.newpipe.player.Player
 import org.schabi.newpipe.player.helper.PlayerHelper
+import org.schabi.newpipe.util.DeviceUtils
 import org.schabi.newpipe.util.NavigationHelper
 import org.schabi.newpipe.util.PicassoHelper
 
@@ -145,10 +147,15 @@ class MiniPlayerSheetController(
             page.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
             // Only focus the main fragment if neither it (e.g. search results) nor the toolbar
             // (e.g. the search field) has the focus, see #7490
-            if (!mainFragment.hasFocus() && !toolbar.hasFocus()) {
+            if (!mainFragment.hasFocus() && !toolbar.hasFocus()
+                // DriveDeck #76: back on the tile that opened the player, when there is one.
+                && !(DeviceUtils.isTv(activity) && TvFocusMemory.restore(mainFragment))) {
                 mainFragment.requestFocus()
             }
         } else {
+            if (DeviceUtils.isTv(activity)) {
+                TvFocusMemory.remember(activity.currentFocus, mainFragment)
+            }
             mainFragment.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
             toolbar.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
             page.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
