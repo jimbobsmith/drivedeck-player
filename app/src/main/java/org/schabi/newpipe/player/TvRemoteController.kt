@@ -55,9 +55,8 @@ class TvRemoteController(private val player: Player) {
         binding.secondaryControls.alpha = 1f
         binding.secondaryControls.translationY = 0f
         binding.secondaryControls.visibility = View.VISIBLE
-        // Nothing on a TV takes a shared link, and a web page of the video is no use there.
+        // Nothing on a TV takes a shared link. (Upstream v5.6.0 removed the open-in-browser button.)
         binding.share.visibility = View.GONE
-        binding.openInBrowser.visibility = View.GONE
         // The top bar is focusable as a whole so a finger can drag it; a remote must not stop on it.
         binding.topControls.isFocusable = false
         // Text buttons are only focusable through the API 26 "auto" default; make it explicit.

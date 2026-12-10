@@ -3,9 +3,8 @@ package org.schabi.newpipe.drivedeck
 import android.content.Context
 import android.util.Log
 import androidx.preference.PreferenceManager
-import org.schabi.newpipe.DownloaderImpl
 import org.schabi.newpipe.R
-import org.schabi.newpipe.error.ReCaptchaActivity
+import org.schabi.newpipe.error.ChallengeCookies
 import org.schabi.newpipe.util.InfoCache
 import org.schabi.newpipe.youtube.LocalDomPoTokenProvider
 
@@ -16,7 +15,8 @@ import org.schabi.newpipe.youtube.LocalDomPoTokenProvider
  * What is forgotten:
  * - the global PO token minter, which is bound to the visitor data YouTube handed out to the old
  *   address (a new one fetches fresh visitor data from YouTube's home page on first use);
- * - the CAPTCHA cookie from solving a check on the old address (sent on every request);
+ * - the cookies from solving a CAPTCHA or other challenge on the old address (sent with every
+ *   request to that site);
  * - resolved stream info, whose URLs belong to the old address.
  *
  * What is never touched: the YouTube sign-in (cookies and its PO token), restricted mode,
@@ -73,7 +73,10 @@ object YoutubeIdentityReset {
                 PreferenceManager.getDefaultSharedPreferences(app).edit()
                     .remove(app.getString(R.string.recaptcha_cookies_key))
                     .apply()
-                DownloaderImpl.getInstance()?.removeCookie(ReCaptchaActivity.RECAPTCHA_COOKIES_KEY)
+                // Since upstream v5.6.0 solved challenges are kept per domain in ChallengeCookies,
+                // not as one recaptcha cookie in the downloader. They are all anonymous and tied
+                // to the old address; the YouTube sign-in is kept elsewhere and stays.
+                ChallengeCookies.clear()
             }
 
             override fun dropResolvedStreams() = InfoCache.getInstance().clearCache()

@@ -42,7 +42,7 @@ When the Proton app reports a switch (`Result.Switched`), `ProtonQuickSwitch` ru
 | Forgotten | Why |
 | --- | --- |
 | The global PO token minter (`LocalDomPoTokenProvider.resetForNewAddress()`), including one still starting up | It is bound to the visitor data YouTube gave the old address; a new one fetches fresh visitor data from YouTube's home page |
-| The CAPTCHA cookie (`recaptcha_cookies_key`, and the running downloader's copy) | Sent on every request, and earned on the old address |
+| Cookies from solved CAPTCHA and other site checks (`ChallengeCookies`, every site; plus the pre-5.6 `recaptcha_cookies_key` preference) | Sent with every request to that site, and earned on the old address |
 | Resolved stream info (`InfoCache`) | Its URLs belong to the old address |
 
 **Never touched:** the YouTube sign-in (`youtube_cookies_key` and its PO token), restricted mode, subscriptions, history, playlists and all other settings. A signed-in user stays signed in; the account is their identity then, and resetting could only log them out.

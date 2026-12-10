@@ -10,6 +10,7 @@ import org.schabi.newpipe.DownloaderImpl
 import org.schabi.newpipe.R
 import org.schabi.newpipe.SharedWebViewRuntime
 import org.schabi.newpipe.drivedeck.YoutubeIdentityLog
+import org.schabi.newpipe.extractor.exceptions.AntiBotException
 import org.schabi.newpipe.extractor.services.youtube.YoutubePoTokenResult
 import org.schabi.newpipe.extractor.services.youtube.sabr.exception.SabrProtocolException
 import java.io.Closeable
@@ -19,7 +20,11 @@ import java.util.concurrent.ExecutionException
 import java.util.concurrent.Executors
 import java.util.concurrent.FutureTask
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
+
+/** A player PO token together with the generation of the minter that produced it. */
+class MintedPlayerPoToken(val token: ByteArray, val generation: Long)
 
 object LocalDomPoTokenProvider {
     private lateinit var appContext: Context
@@ -29,36 +34,54 @@ object LocalDomPoTokenProvider {
     private val initializationLock = Any()
     @Volatile
     private var initializationTask: FutureTask<MintState>? = null
+    private val generationCounter = AtomicLong()
+    private val mintedTokenGenerations = object : LinkedHashMap<String, Long>() {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Long>): Boolean =
+            size > MAX_TRACKED_TOKENS
+    }
 
     fun warmUp() {
         ensureInitializationTask()
     }
 
     fun getPlayerPoToken(videoId: String): YoutubePoTokenResult {
+        return withCurrentMinter(videoId) { state, token ->
+            YoutubePoTokenResult(
+                state.bootstrap.visitorData,
+                state.bootstrap.clientVersion,
+                encodeToken(token),
+            )
+        }
+    }
+
+    fun mintPlayerPoToken(videoId: String): MintedPlayerPoToken {
+        return withCurrentMinter(videoId) { state, token ->
+            MintedPlayerPoToken(token, state.generation)
+        }
+    }
+
+    /**
+     * DD: mints with the current minter and builds the result, but never hands out one that a
+     * reset (new exit address) retired on the way: its token and visitor data belong to the old
+     * address, so they are built again from the minter that replaced it.
+     */
+    private inline fun <T> withCurrentMinter(
+        videoId: String,
+        build: (MintState, ByteArray) -> T,
+    ): T {
         while (true) {
             val (task, state) = getState()
             val token = try {
-                when (state.bootstrap.binding) {
-                    YoutubePoTokenBinding.CONTENT -> state.session.mint(videoId)
-                    YoutubePoTokenBinding.SESSION -> requireNotNull(state.sessionPoToken).clone()
-                    YoutubePoTokenBinding.NONE -> throw SabrProtocolException(
-                        "YouTube home does not enable a supported PO token binding",
-                    )
-                }
+                mint(state, videoId)
             } catch (error: SabrProtocolException) {
                 // A reset closed this minter while it was minting: use the new one.
                 if (isRetired(task)) continue
                 throw error
             }
-            // Checked last, at the handoff: a reset (new exit address) since getState() means the
-            // token and visitor data belong to the old address, so build them again from the
-            // current minter. A reset after this line is a request already on its way.
+            // Checked last, at the handoff. A reset after this line is a request already on its
+            // way.
             if (isRetired(task)) continue
-            return YoutubePoTokenResult(
-                state.bootstrap.visitorData,
-                state.bootstrap.clientVersion,
-                Base64.getUrlEncoder().withoutPadding().encodeToString(token),
-            )
+            return build(state, token)
         }
     }
 
@@ -66,7 +89,40 @@ object LocalDomPoTokenProvider {
         return synchronized(initializationLock) { initializationTask !== task }
     }
 
+    /** Generation of the minter that produced [token], or null when it was not minted recently. */
+    fun generationOf(token: ByteArray): Long? {
+        val key = encodeToken(token)
+        return synchronized(mintedTokenGenerations) { mintedTokenGenerations[key] }
+    }
+
     fun invalidate() {
+        invalidateMatching(null)
+    }
+
+    /** Replaces the minter only if it is still the one of [generation]. */
+    fun invalidate(generation: Long) {
+        invalidateMatching(generation)
+    }
+
+    private fun mint(state: MintState, videoId: String): ByteArray {
+        val token = when (state.bootstrap.binding) {
+            YoutubePoTokenBinding.CONTENT -> state.session.mint(videoId)
+            YoutubePoTokenBinding.SESSION -> requireNotNull(state.sessionPoToken).clone()
+            YoutubePoTokenBinding.NONE -> throw SabrProtocolException(
+                "YouTube home does not enable a supported PO token binding",
+            )
+        }
+        val key = encodeToken(token)
+        synchronized(mintedTokenGenerations) {
+            mintedTokenGenerations[key] = state.generation
+        }
+        return token
+    }
+
+    private fun encodeToken(token: ByteArray): String =
+        Base64.getUrlEncoder().withoutPadding().encodeToString(token)
+
+    private fun invalidateMatching(generation: Long?) {
         val sessionToClose: PersistentMintSession
         synchronized(initializationLock) {
             val task = initializationTask ?: return
@@ -76,6 +132,7 @@ object LocalDomPoTokenProvider {
             } catch (_: Exception) {
                 return
             }
+            if (generation != null && state.generation != generation) return
             initializationTask = null
             sessionToClose = state.session
         }
@@ -135,6 +192,8 @@ object LocalDomPoTokenProvider {
                 }
                 val cause = error.cause ?: error
                 YoutubeIdentityLog.token("failed", message = cause.message.orEmpty())
+                // keep anti-bot blocks unwrapped so the error panel shows the matching hint/action
+                if (cause is AntiBotException) throw cause
                 throw SabrProtocolException(
                     "Global PO token initialization failed: ${cause.message}",
                     cause,
@@ -200,7 +259,12 @@ object LocalDomPoTokenProvider {
                         visitorData = bootstrap.visitorData,
                         message = "${bootstrap.clientName} ${bootstrap.clientVersion}, ${bootstrap.binding} binding",
                     )
-                    MintState(bootstrap, session, sessionPoToken)
+                    MintState(
+                        bootstrap,
+                        session,
+                        sessionPoToken,
+                        generationCounter.incrementAndGet(),
+                    )
                 } catch (error: Throwable) {
                     session.close()
                     throw error
@@ -220,7 +284,7 @@ object LocalDomPoTokenProvider {
             mapOf(
                 "Accept-Language" to listOf("en-US"),
                 "Cookie" to listOf(loginCookies ?: ANONYMOUS_COOKIE),
-                "User-Agent" to listOf(SharedWebViewRuntime.USER_AGENT),
+                "User-Agent" to listOf(SharedWebViewRuntime.getUserAgent(appContext)),
             ),
         )
         if (response.responseCode() != 200) {
@@ -235,6 +299,7 @@ object LocalDomPoTokenProvider {
         val bootstrap: YoutubePageAttestationBootstrap,
         val session: PersistentMintSession,
         val sessionPoToken: ByteArray?,
+        val generation: Long,
     )
 
     @JvmStatic
@@ -248,8 +313,11 @@ object LocalDomPoTokenProvider {
     }
 
     private const val TAG = "YoutubeGlobalPoToken"
-    private const val YOUTUBE_HOME = "https://www.youtube.com"
-    private const val ANONYMOUS_COOKIE = "PREF=hl=en&gl=US"
+    private const val MAX_TRACKED_TOKENS = 64
+
+    // The WebView user agent is mobile; app=desktop keeps the WEB home and its WEB attestation.
+    private const val YOUTUBE_HOME = "https://www.youtube.com/?app=desktop&persist_app=1"
+    private const val ANONYMOUS_COOKIE = "PREF=hl=en&gl=US&app=desktop"
 }
 
 private class PersistentMintSession private constructor(
@@ -258,6 +326,7 @@ private class PersistentMintSession private constructor(
     private val bootstrap: YoutubePageAttestationBootstrap,
 ) : Closeable {
     private val runtime = SharedWebViewRuntime.get(context.applicationContext)
+    private val userAgent = SharedWebViewRuntime.getUserAgent(context)
     private val sessionId = runtime.registerSabrLocalDomCallbacks(Callbacks())
     private val tokenWaiters = mutableMapOf<String, TokenWaiter>()
     @Volatile
@@ -360,7 +429,7 @@ private class PersistentMintSession private constructor(
                 val response = downloader.post(
                     url,
                     mapOf(
-                        "User-Agent" to listOf(SharedWebViewRuntime.USER_AGENT),
+                        "User-Agent" to listOf(userAgent),
                         "Accept" to listOf("application/json"),
                         "Content-Type" to listOf(contentType),
                         "x-goog-api-key" to listOf(LOCAL_DOM_GOOGLE_API_KEY),
@@ -392,7 +461,7 @@ private class PersistentMintSession private constructor(
                 val response = downloader.get(
                     url,
                     mapOf(
-                        "User-Agent" to listOf(SharedWebViewRuntime.USER_AGENT),
+                        "User-Agent" to listOf(userAgent),
                         "Accept" to listOf("*/*"),
                     ),
                 )
