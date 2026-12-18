@@ -206,7 +206,7 @@
 <string name="network_error">Network error</string>
 <string name="could_not_load_thumbnails">Could not load all thumbnails</string>
 <string name="youtube_signature_deobfuscation_error">Could not deobfuscate video URL signature</string>
-<string name="parsing_error">Could not parse website</string>
+<string name="parsing_error">Could not parse the data.</string>
 <string name="content_not_available">Content unavailable</string>
 <string name="could_not_setup_download_menu">Could not set up download menu</string>
 <string name="app_ui_crash">App/UI crashed</string>
@@ -649,8 +649,8 @@
 <string name="feed_load_error_account_info">Could not load feed for \'%s\'.</string>
 <string name="feed_load_error_terminated_new">The author\'s account has been terminated.\nPipePipe will not be able to load this feed in the future.\nDo you want to unsubscribe from this channel?</string>
 <string name="feed_load_error_fast_unknown">The fast feed mode does not provide more info on this.</string>
-<string name="feed_use_dedicated_fetch_method_title">Fetch from dedicated feed when available</string>
-<string name="feed_use_dedicated_fetch_method_summary">Available in some services, it is usually much faster but may return a limited amount of items and often incomplete information (e.g. no duration, item type, no live status)</string>
+<string name="feed_use_dedicated_fetch_method_title">Enable RSS feed for YouTube</string>
+<string name="feed_use_dedicated_fetch_method_summary">Fetches recent videos, live streams and shorts of a channel via its RSS feed. Faster than the default method.</string>
 <string name="feed_use_dedicated_fetch_method_enable_button">Enable fast mode</string>
 <string name="feed_use_dedicated_fetch_method_disable_button">Disable fast mode</string>
 <string name="feed_use_dedicated_fetch_method_help_text_new">Do you think feed loading is too slow\? If so, try enabling fast loading (you can change it in settings or by pressing the button below).
@@ -665,8 +665,6 @@
 \n
 \nSo the choice boils down to what you prefer: speed or precise information.</string>
 <string name="feed_toggle_show_played_items">Show watched items</string>
-<string name="feed_fetch_channel_tabs">Fetch channel tabs</string>
-<string name="feed_fetch_channel_tabs_summary">Tabs to fetch when updating the feed. This option has no effect if a channel is updated using fast mode.</string>
 <string name="sponsor_block">SponsorBlock</string>
 <string name="sponsor_block_category_sponsor">Sponsor</string>
 <string name="sponsor_block_category_intro">Intermission/Intro Animation</string>
@@ -749,6 +747,8 @@
 <string name="sponsor_block_manual_skip_button">Skip</string>
 <string name="sponsor_block_show_manual_skip_title">Show manual buttons</string>
 <string name="sponsor_block_show_manual_skip_summary">Show buttons on-screen to manually skip/unskip segments. Enabling this is recommended when configuring SponsorBlock Categories to be skipped manually.</string>
+<string name="sponsor_block_download_chapters_title">Add chapters to downloads</string>
+<string name="sponsor_block_download_chapters_summary">Mark SponsorBlock segments as chapters in downloaded YouTube videos (MP4 and WebM)</string>
 <string name="content_not_supported_new">This content is not yet supported by PipePipe.\n\nIt will hopefully be supported in a future version.</string>
 <string name="detail_sub_channel_thumbnail_view_description">Channel\'s avatar thumbnail</string>
 <string name="channel_created_by">Created by %s</string>
@@ -764,8 +764,7 @@
 <string name="no_appropriate_file_manager_message_android_10">No appropriate file manager was found for this action.
 \nPlease install a Storage Access Framework compatible file manager</string>
 <string name="georestricted_content">This content is not available in your country.</string>
-<string name="soundcloud_go_plus_content_new">This is a SoundCloud Go+ track, at least in your country, so it cannot be streamed or downloaded by PipePipe.</string>
-<string name="private_content_new">This content is private, so it cannot be streamed or downloaded by PipePipe.</string>
+<string name="private_content_new">This content is private.</string>
 <string name="youtube_music_premium_content_new">This video is available only to YouTube Music Premium members, so it cannot be streamed or downloaded by PipePipe.</string>
 <string name="live_not_started">The live is not started yet.</string>
 <string name="account_terminated">Account terminated</string>
@@ -815,8 +814,6 @@
 <string name="remove_duplicates">Remove duplicates</string>
 <string name="remove_duplicates_popup_title">Remove duplicate streams?</string>
 <string name="remove_duplicates_popup_warning">Duplicate streams in the playlist will be removed.\n\nAre you sure? This cannot be undone!</string>
-<string name="channel_tab_videos">Videos</string>
-<string name="channel_tab_tracks">Tracks</string>
 <string name="channel_tab_livestreams">Live</string>
 <string name="channel_tab_shorts">Shorts</string>
 <string name="channel_tab_playlists">Playlists</string>
@@ -924,7 +921,7 @@
 <string name="sponsor_promote">Become a supporter</string>
 <string name="random_play_order_title">Random Order</string>
 <string name="random_play_order_summary">Automatically shuffle your local playlists when playing in the background</string>
-<string name="update_log">### What\'s New\n\n- Fixed an issue where videos failed to load under certain conditions (YouTube)\n- Slightly improved video loading speed (YouTube)</string>
+<string name="update_log">### New Features\n\n- Significantly improved subscription update speed and reduced memory usage\n- Added support for sorting comments\n- Added support for YouTube Stable Volume (enable in Advanced Settings)\n- Downloaded files now embed the video title, uploader, and thumbnail\n- Added support for embedding SponsorBlock segments as chapters in downloaded files\n\n### Bug Fixes\n\n- Fixed an issue where all YouTube videos failed to play under certain conditions\n- Fixed an issue where downloading YouTube videos could sometimes select the wrong audio track\n- Fixed abnormal player page UI under certain conditions\n- Fixed audio/video out-of-sync issues in the player under certain conditions\n- Fixed an issue where background playback volume failed to restore after receiving a notification\n- Fixed an issue where long-pressing to fast-forward during a livestream could cause abnormal playback speed\n- Fixed an issue where YouTube video quality dropped to the lowest setting and could not be switched under certain conditions\n- Fixed an issue where channel group icons could sometimes change unexpectedly\n- Fixed abnormal thumbnail display for NicoNico\n- Fixed several crashes occurring under specific conditions\n\n### Behavior Changes\n\n- Improved error display and wording\n- Improved thumbnail display for vertical videos\n- Collapsed parent comments of replies by default\n- Removed the now-unavailable BiliBili SponsorBlock</string>
 <string name="speeding_playback_title">Long-press to speeding the playback</string>
 <string name="view_on_github">View on GitHub</string>
 <string name="donation_dialog_title">Support the Project</string>
@@ -1040,8 +1037,6 @@
 <string name="pin_video_to_top_title">Pin video to top</string>
 <string name="pin_video_to_top_summary">Keep the video pinned to the top while scrolling the video detail page</string>
 <string name="settings_category_behavior_title">Behavior</string>
-<string name="use_experimental_new_ui_title">Use experimental new UI</string>
-<string name="use_experimental_new_ui_summary">Use the new Compose-based UI, still being optimized. Changing this will restart the app.</string>
 <string name="force_end_on_overtime_title">Force end on overtime</string>
 <string name="force_end_on_overtime_summary">Force end playback when current position exceeds stream duration, as a workaround for streams that do not stop naturally</string>
 <string name="use_old_search_filter_title">Use old search filter</string>
@@ -1075,7 +1070,7 @@
 <string name="export_data_to_newpipe_summary">Export backup in a NewPipe-compatible format</string>
 <string name="settings_category_other_platforms_title">Other platforms</string>
 <string name="youtube_player_client_title">YouTube extraction endpoint</string>
-<string name="webview_unavailable_youtube_hint">WebView error. Please try again.\n\nIf the problem persists, please report it on our GitHub.</string>
+<string name="webview_unavailable_youtube_hint">Android WebView failed to initialize.</string>
 <string name="sabr_backoff_notification_channel_name">YouTube playback waiting</string>
 <string name="sabr_backoff_notification_channel_description">Notifications when YouTube requires a playback request to wait</string>
 <string name="sabr_backoff_notification_title">Waiting for YouTube</string>
@@ -1333,4 +1328,26 @@ Only add repositories you trust.</string>
 <string name="comments_sort_top">Top comments</string>
 <string name="plugin_revoked">Withdrawn by the repository maintainers. Uninstall it.</string>
 <string name="plugin_revoked_reason">Withdrawn by the repository maintainers: %1$s. Uninstall it.</string>
+<string name="youtube_drc_title">Stable volume (DRC)</string>
+<string name="youtube_drc_summary">Reduce differences between quiet and loud sounds. Only available for some YouTube videos.</string>
+<string name="plugin_token_title">Access token</string>
+<string name="plugin_token_summary">Enter the access token provided by the service.</string>
+<string name="feed_check_livestreams_title">Check for livestreams when updating the feed</string>
+<string name="feed_check_livestreams_summary">Also loads the Live tab for services that do not use RSS. Warning: This doubles loading time and increases the risk of being blocked by the service.</string>
+<string name="show_error_warnings_summary">Show warnings about incomplete data or failed background tasks, such as loading thumbnails and search suggestions.</string>
+<string name="show_error_warnings">Show non-critical warnings</string>
+<string name="playlist_shortcut_unavailable">Could not add the playlist shortcut to your home screen.</string>
+<string name="service_instances_unavailable">Instance settings are unavailable for this service.</string>
+<string name="access_restricted">Access to this content is restricted.</string>
+<string name="paid_access_required">This content requires a purchase or a paid membership.</string>
+<string name="webview_provider_missing">Android WebView is required. Make sure it is installed and enabled on your device.</string>
+<string name="sponsor_block_vote_failed">Could not submit your SponsorBlock vote.</string>
+<string name="ui_operation_failed">Could not complete this action.</string>
+<string name="player_decoder_hint">The decoder could not start. Try a different video format or an external player.</string>
+<string name="player_media_parsing_failure">Could not read the media format or stream manifest.</string>
+<string name="player_surface_failure">The video output surface is no longer available.</string>
+<string name="player_renderer_failure">Could not decode or render the media.</string>
+<string name="player_live_window_failure">Could not catch up to the live stream.</string>
+<string name="settings_category_errors_title">Errors</string>
+<string name="report_all_panel_errors">Allow reporting all errors from the error panel</string>
 </resources>

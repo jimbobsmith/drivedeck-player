@@ -29,7 +29,7 @@ A block is YouTube's bot check (the extractor's `AntiBotException` or "Sign in t
 
 `ok` is true only when the new tunnel is up. A second block while a switch runs waits for the same answer, so two players never stack switches. After a switch, cached stream URLs are dropped (they belong to the old address) and the play queue is reloaded at the saved position.
 
-Code: `drivedeck/ProtonBlockPolicy.kt` (rules, JVM-tested), `drivedeck/ProtonQuickSwitch.kt` (the request), `player/PlayerProtonSwitch.kt` (player status and resume), `error/ErrorPanelHelper.kt` (video page).
+Code: `drivedeck/ProtonBlockPolicy.kt` (rules, JVM-tested), `drivedeck/ProtonQuickSwitch.kt` (the request), `player/PlayerProtonSwitch.kt` (player status and resume), `error/ErrorResolver.kt` (marks the block, JVM-tested) and `error/ErrorPanelHelper.kt` (video page).
 
 ### Install order
 

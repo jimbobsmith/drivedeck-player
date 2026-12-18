@@ -52,7 +52,6 @@
     <string name="network_error">Sare-errorea</string>
     <string name="could_not_load_thumbnails">Ezin izan dira iruditxo guztiak deskargatu</string>
     <string name="youtube_signature_deobfuscation_error">Ezin izan da bideoaren URL sinadura deskodetu</string>
-    <string name="parsing_error">Ezin izan da webgunea analizatu</string>
     <string name="content_not_available">Edukia ez dago eskuragarri</string>
     <string name="could_not_setup_download_menu">Ezin izan da deskargen menua ezarri</string>
     <string name="app_ui_crash">Aplikazioa/interfazea kraskatu da</string>
@@ -438,8 +437,6 @@
 \nBeraz aukerak zure nahietara murrizten dira: abiadura edo informazio zehatza.</string>
     <string name="feed_use_dedicated_fetch_method_disable_button">Desgaitu modu azkarra</string>
     <string name="feed_use_dedicated_fetch_method_enable_button">Gaitu modu azkarra</string>
-    <string name="feed_use_dedicated_fetch_method_summary">Zenbait zerbitzuetan eskuragarri, normalean askoz azkarragoa da, baina elementu kopuru mugatua eta osatu gabeko informazioa itzuli dezake (adib. iraupenik ez, elementu mota, zuzeneko egoera)</string>
-    <string name="feed_use_dedicated_fetch_method_title">Eskuratu jario dedikatutik eskuragarri dagoenean</string>
     <string name="feed_update_threshold_option_always_update">Eguneratu beti</string>
     <string name="feed_update_threshold_summary">Pasatzen den denbora harpidetza bat zaharkituta dagoela kontuan hartzen den arte — %s</string>
     <string name="feed_update_threshold_title">Jarioaren eguneratze atalasea</string>

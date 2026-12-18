@@ -50,6 +50,7 @@ object LocalDomPoTokenProvider {
                 state.bootstrap.visitorData,
                 state.bootstrap.clientVersion,
                 encodeToken(token),
+                state.bootstrap.userSessionId,
             )
         }
     }

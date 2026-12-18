@@ -202,7 +202,6 @@
 <string name="network_error">Ağ hatası</string>
 <string name="could_not_load_thumbnails">Tüm küçük resimler yüklenemedi</string>
 <string name="youtube_signature_deobfuscation_error">Video URL imzası çözülemedi (deobfuscation)</string>
-<string name="parsing_error">Web sitesi ayrıştırılamadı</string>
 <string name="content_not_available">İçerik mevcut değil</string>
 <string name="could_not_setup_download_menu">İndirme menüsü ayarlanamadı</string>
 <string name="app_ui_crash">Uygulama/Arayüz çöktü</string>
@@ -632,8 +631,6 @@
 <string name="feed_load_error_account_info">\'%s\' için akış yüklenemedi.</string>
 <string name="feed_load_error_terminated_new">Yazarın hesabı kapatıldı.\nPipePipe gelecekte bu akışı yükleyemeyecek.\nBu kanalın aboneliğinden çıkmak istiyor musunuz?</string>
 <string name="feed_load_error_fast_unknown">Hızlı akış modu bu konuda daha fazla bilgi sağlamıyor.</string>
-<string name="feed_use_dedicated_fetch_method_title">Mevcut olduğunda özel akıştan getir</string>
-<string name="feed_use_dedicated_fetch_method_summary">Bazı hizmetlerde mevcuttur, genellikle çok daha hızlıdır ancak sınırlı miktarda öğe döndürebilir ve genellikle eksik bilgi (ör. süre yok, öğe türü yok, canlı durumu yok) içerebilir</string>
 <string name="feed_use_dedicated_fetch_method_enable_button">Hızlı modu etkinleştir</string>
 <string name="feed_use_dedicated_fetch_method_disable_button">Hızlı modu devre dışı bırak</string>
 <string name="feed_use_dedicated_fetch_method_help_text_new">Akış yüklemenin çok yavaş olduğunu mu düşünüyorsunuz\? Öyleyse, hızlı yüklemeyi etkinleştirmeyi deneyin (ayarlardan veya aşağıdaki düğmeye basarak değiştirebilirsiniz).
@@ -648,8 +645,6 @@
 \n
 \nBu nedenle seçim, neyi tercih ettiğinize bağlıdır: hız veya kesin bilgi.</string>
 <string name="feed_toggle_show_played_items">İzlenen öğeleri göster</string>
-<string name="feed_fetch_channel_tabs">Kanal sekmelerini getir</string>
-<string name="feed_fetch_channel_tabs_summary">Akış güncellenirken getirilecek sekmeler. Kanal hızlı mod kullanılarak güncellenirse bu seçeneğin bir etkisi olmaz.</string>
 <string name="sponsor_block">SponsorBlock</string>
 <string name="sponsor_block_category_sponsor">Sponsor</string>
 <string name="sponsor_block_category_intro">Ara/Giriş Animasyonu</string>
@@ -747,8 +742,6 @@
 <string name="no_appropriate_file_manager_message_android_10">Bu eylem için uygun bir dosya yöneticisi bulunamadı.
 \nLütfen Depolama Erişim Çerçevesi (SAF) uyumlu bir dosya yöneticisi yükleyin</string>
 <string name="georestricted_content">Bu içerik ülkenizde mevcut değil.</string>
-<string name="soundcloud_go_plus_content_new">Bu bir SoundCloud Go+ parçasıdır, en azından ülkenizde, bu yüzden PipePipe tarafından yayınlanamaz veya indirilemez.</string>
-<string name="private_content_new">Bu içerik özeldir, bu yüzden PipePipe tarafından yayınlanamaz veya indirilemez.</string>
 <string name="youtube_music_premium_content_new">Bu video yalnızca YouTube Music Premium üyelerine açıktır, bu yüzden PipePipe tarafından yayınlanamaz veya indirilemez.</string>
 <string name="live_not_started">Canlı yayın henüz başlamadı.</string>
 <string name="account_terminated">Hesap kapatıldı</string>
@@ -792,8 +785,6 @@
 <string name="remove_duplicates">Kopyaları kaldır</string>
 <string name="remove_duplicates_popup_title">Kopya akışlar kaldırılsın mı?</string>
 <string name="remove_duplicates_popup_warning">Oynatma listesindeki kopya akışlar kaldırılacak.\n\nEmin misiniz? Bu işlem geri alınamaz!</string>
-<string name="channel_tab_videos">Videolar</string>
-<string name="channel_tab_tracks">Parçalar</string>
 <string name="channel_tab_livestreams">Canlı</string>
 <string name="channel_tab_shorts">Shorts</string>
 <string name="channel_tab_playlists">Oynatma Listeleri</string>

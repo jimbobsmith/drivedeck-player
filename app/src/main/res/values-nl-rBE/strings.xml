@@ -95,7 +95,6 @@
     <string name="network_error">Netwerkfout</string>
     <string name="could_not_load_thumbnails">Kon niet alle miniaturen laden</string>
     <string name="youtube_signature_deobfuscation_error">Kon video-URL-ondertekening niet ontsleutelen</string>
-    <string name="parsing_error">Kon website niet verwerken</string>
     <string name="content_not_available">Inhoud niet beschikbaar</string>
     <string name="could_not_setup_download_menu">Kon downloadmenu niet instellen</string>
     <string name="app_ui_crash">App/UI gecrasht</string>
@@ -380,8 +379,6 @@
 \nDe keuze komt dus neer op wat je liever hebt: snelheid of precieze informatie.</string>
     <string name="feed_use_dedicated_fetch_method_disable_button">Snelle modus uitschakelen</string>
     <string name="feed_use_dedicated_fetch_method_enable_button">Snelle modus inschakelen</string>
-    <string name="feed_use_dedicated_fetch_method_summary">Beschikbaar in sommige services, het is meestal veel sneller, maar kan een beperkte hoeveelheid items en vaak onvolledige informatie (bijv. geen duur, item type, of live status) bevatten.</string>
-    <string name="feed_use_dedicated_fetch_method_title">Uit speciale feed ophalen indien beschikbaar</string>
     <string name="feed_update_threshold_option_always_update">Altijd updaten</string>
     <string name="feed_update_threshold_summary">Tijd na de laatste update voordat een abonnement als verouderd wordt beschouwd — %s</string>
     <string name="feed_update_threshold_title">Drempel voor feed update</string>

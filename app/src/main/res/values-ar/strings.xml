@@ -34,7 +34,6 @@
     <string name="content_not_available">المحتوى غير متوفر</string>
     <string name="could_not_load_thumbnails">تعذر تحميل كافة الصور المصغرة</string>
     <string name="general_error">خطأ</string>
-    <string name="parsing_error">تعذر تحليل الموقع</string>
     <string name="youtube_signature_deobfuscation_error">تعذر فك تشفير توقيع رابط الفيديو</string>
     <string name="main_bg_subtitle">اضغط على العدسة المكبرة للبدء.</string>
     <string name="subscribe_button_title">اشتراك</string>
@@ -436,8 +435,6 @@
     </plurals>
     <string name="feed_use_dedicated_fetch_method_disable_button">تعطيل الوضع السريع</string>
     <string name="feed_use_dedicated_fetch_method_enable_button">تمكين الوضع السريع</string>
-    <string name="feed_use_dedicated_fetch_method_summary">متوفر في بعض الخدمات، وعادةً ما يكون أسرع بكثير ولكن قد يُرجع كمية محدودة من العناصر وغالبًا ما تكون معلومات غير مكتملة (مثلًا بدون مدة أو نوع عنصر أو حالة مباشرة)</string>
-    <string name="feed_use_dedicated_fetch_method_title">جلب من تغذية مخصصة عندما تكون متاحة</string>
     <string name="feed_update_threshold_option_always_update">تحديث دائمًا</string>
     <string name="feed_update_threshold_summary">الوقت بعد التحديث الأخير قبل اعتبار الاشتراك قديمًا — %s</string>
     <string name="feed_update_threshold_title">عتبة تحديث التغذية</string>
@@ -710,8 +707,6 @@
     <string name="error_sabr_download_muxing">تعذّر دمج وسائط SABR</string>
     <string name="error_sabr_download_storage">تعذّرت كتابة تنزيل SABR</string>
     <string name="error_sabr_download_protocol">خطأ في بروتوكول SABR</string>
-    <string name="feed_fetch_channel_tabs">جلب تبويبات القناة</string>
-    <string name="feed_fetch_channel_tabs_summary">التبويبات التي تُجلب عند تحديث الخلاصة. لا تأثير لهذا الخيار إذا تم تحديث القناة باستخدام الوضع السريع.</string>
     <string name="sponsor_block">SponsorBlock</string>
     <string name="sponsor_block_category_sponsor">إعلان الجهة الداعمة</string>
     <string name="sponsor_block_category_intro">فاصل/شارة البداية</string>
@@ -799,8 +794,6 @@
     <string name="remove_duplicates">إزالة التكرارات</string>
     <string name="remove_duplicates_popup_title">إزالة البث المكرر؟</string>
     <string name="remove_duplicates_popup_warning">سيتم إزالة البث المكرر من قائمة التشغيل.\n\nهل أنت متأكد؟ لا يمكن التراجع عن هذا!</string>
-    <string name="channel_tab_videos">الفيديوهات</string>
-    <string name="channel_tab_tracks">المسارات</string>
     <string name="channel_tab_livestreams">البث المباشر</string>
     <string name="channel_tab_shorts">Shorts</string>
     <string name="channel_tab_playlists">قوائم التشغيل</string>
@@ -992,8 +985,6 @@
     <string name="pin_video_to_top_title">تثبيت الفيديو في الأعلى</string>
     <string name="pin_video_to_top_summary">الحفاظ على تثبيت الفيديو في الأعلى أثناء التمرير في صفحة تفاصيل الفيديو</string>
     <string name="settings_category_behavior_title">السلوك</string>
-    <string name="use_experimental_new_ui_title">استخدام الواجهة التجريبية الجديدة</string>
-    <string name="use_experimental_new_ui_summary">استخدام الواجهة الجديدة المبنية على Compose، وهي قيد التطوير. تغيير هذا سيعيد تشغيل التطبيق.</string>
     <string name="force_end_on_overtime_title">إنهاء قسري عند تجاوز الوقت</string>
     <string name="force_end_on_overtime_summary">إنهاء التشغيل قسريًا عندما يتجاوز الموضع الحالي مدة البث، كحل بديل للبث الذي لا يتوقف طبيعيًا</string>
     <string name="use_old_search_filter_title">استخدام فلتر البحث القديم</string>
@@ -1044,8 +1035,6 @@
     <string name="feed_load_error_terminated_new">حساب منشئ المحتوى قد تم إنهاؤه.\nلن يتمكن PipePipe من تحميل هذه الخلاصة في المستقبل.\nهل تريد إلغاء الاشتراك من هذه القناة؟</string>
     <string name="feed_use_dedicated_fetch_method_help_text_new">هل تعتقد أن تحميل الخلاصة بطيء جدًا؟ إذا كان الأمر كذلك، فحاول تفعيل التحميل السريع (يمكنك تغييره من الإعدادات أو بالضغط على الزر أدناه).\n\nيقدم PipePipe استراتيجيتين لتحميل الخلاصة:\n• جلب قناة الاشتراك بأكملها، وهي بطيئة لكنها كاملة.\n• استخدام نقطة نهاية خدمة مخصصة، وهي سريعة لكنها عادةً غير كاملة.\n\nالفرق بين الاثنين أن الطريقة السريعة عادةً تفتقر إلى بعض المعلومات، مثل مدة العنصر أو نوعه (لا يمكن التمييز بين البث المباشر والفيديوهات العادية) وقد تُعيد عناصر أقل.\n\nيوتيوب مثال على خدمة تقدّم هذه الطريقة السريعة عبر خلاصة RSS الخاصة بها.\n\nلذا يتلخص الاختيار في ما تفضله: السرعة أو دقة المعلومات.</string>
     <string name="content_not_supported_new">هذا المحتوى غير مدعوم حالياً من قبل PipePipe.\n\nنأمل أن يكون مدعومًا في إصدار قادم.</string>
-    <string name="soundcloud_go_plus_content_new">هذا مسار SoundCloud Go+، على الأقل في بلدك، لذلك لا يمكن بثه أو تنزيله عبر PipePipe.</string>
-    <string name="private_content_new">هذا المحتوى خاص، لذلك لا يمكن بثه أو تنزيله عبر PipePipe.</string>
     <string name="youtube_music_premium_content_new">يتوفر هذا الفيديو فقط لأعضاء YouTube Music Premium، لذلك لا يمكن بثه أو تنزيله عبر PipePipe.</string>
     <string name="paid_content_new">يتوفر هذا المحتوى فقط للمستخدمين الذين دفعوا مقابله، لذلك لا يمكن بثه أو تنزيله عبر PipePipe.</string>
     <string name="playback_speed_gesture_control_title">اسحب للتحكم في سرعة التشغيل</string>

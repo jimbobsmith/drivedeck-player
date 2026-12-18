@@ -367,24 +367,6 @@
     </string-array>
     <string name="feed_use_dedicated_fetch_method_key">feed_use_dedicated_fetch_method</string>
 
-    <string name="feed_fetch_channel_tabs_key">feed_fetch_channel_tabs</string>
-    <string name="fetch_channel_tabs_videos">fetch_channel_tabs_videos</string>
-    <string name="fetch_channel_tabs_tracks">fetch_channel_tabs_tracks</string>
-    <string name="fetch_channel_tabs_shorts">fetch_channel_tabs_shorts</string>
-    <string name="fetch_channel_tabs_livestreams">fetch_channel_tabs_live</string>
-    <string-array name="feed_fetch_channel_tabs_value_list">
-        <item>@string/fetch_channel_tabs_videos</item>
-        <item>@string/fetch_channel_tabs_tracks</item>
-        <item>@string/fetch_channel_tabs_shorts</item>
-        <item>@string/fetch_channel_tabs_livestreams</item>
-    </string-array>
-    <string-array name="feed_fetch_channel_tabs_description_list">
-        <item>@string/channel_tab_videos</item>
-        <item>@string/channel_tab_tracks</item>
-        <item>@string/channel_tab_shorts</item>
-        <item>@string/channel_tab_livestreams</item>
-    </string-array>
-
     <string name="import_export_data_path">import_export_data_path</string>
     <string name="import_data">import_data</string>
     <string name="export_data">export_data</string>
@@ -526,6 +508,7 @@
     <string name="sponsor_block_clear_whitelist_key" translatable="false">sponsor_block_clear_whitelist</string>
     <string name="sponsor_block_graced_rewind_key" translatable="false">sponsor_block_graced_rewind</string>
     <string name="sponsor_block_show_manual_skip_key" translatable="false">sponsor_block_show_manual_skip</string>
+    <string name="sponsor_block_download_chapters_key" translatable="false">sponsor_block_download_chapters</string>
     <string name="sponsor_block_user_id_key" translatable="false">sponsor_block_user_id</string>
 
     <string-array name="sponsor_block_category_sponsor_modes_key">
@@ -1747,7 +1730,6 @@
         <item>@string/chat_tab_description</item>
     </string-array>
     <string name="filter_future_items_key">filter_future_items_key</string>
-    <string name="use_experimental_new_ui_key">use_experimental_new_ui</string>
     <string name="force_end_on_overtime_key">force_end_on_overtime</string>
     <string name="use_old_search_filter_key">use_old_search_filter</string>
     <string name="main_tabs_position_key">main_tabs_position</string>
@@ -1927,4 +1909,10 @@
     <string name="reset_settings_key" translatable="false">reset_settings</string>
     <string name="logout_keep_webview_session_key">logout_keep_webview_session</string>
     <string name="login_session_refresh_time_key">login_session_refresh_time</string>
+    <string name="youtube_drc_key" translatable="false">youtube_drc</string>
+    <string name="plugin_override_cookies_key" translatable="false">pipepipe_override_cookies</string>
+    <string name="plugin_override_cookies_value_key" translatable="false">pipepipe_override_cookies_value</string>
+    <string name="feed_check_livestreams_key" translatable="false">feed_check_livestreams</string>
+    <string name="show_error_warnings_key" translatable="false">show_error_warnings</string>
+    <string name="report_all_panel_errors_key" translatable="false">report_all_panel_errors</string>
 </resources>

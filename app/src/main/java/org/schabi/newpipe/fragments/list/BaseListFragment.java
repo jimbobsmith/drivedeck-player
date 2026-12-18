@@ -147,6 +147,7 @@ public abstract class BaseListFragment<I, N> extends BaseStateFragment<I>
                 infoListAdapter.setFooterSupplier(null);
             }
             showListFooter(hasMoreItems());
+            resumePagingIfNotFilled();
             return;
         }
         hideLoading();
@@ -155,6 +156,20 @@ public abstract class BaseListFragment<I, N> extends BaseStateFragment<I>
         }
         installFilterFooter();
         showListFooter(true);
+    }
+
+    /** Filtering can leave a page that doesn't fill the screen, so no scroll event follows. */
+    private void resumePagingIfNotFilled() {
+        if (itemsList == null || localFilterActive) {
+            return;
+        }
+        itemsList.post(() -> {
+            if (itemsList != null && !localFilterActive && hasMoreItems()
+                    && !isLoading.get() && !manualFilterContinuation
+                    && !itemsList.canScrollVertically(1)) {
+                loadMoreItems();
+            }
+        });
     }
 
     private boolean hasContentFilterNote() {
@@ -861,8 +876,7 @@ public abstract class BaseListFragment<I, N> extends BaseStateFragment<I>
             if (key.equals(getString(R.string.list_view_mode_key))
                     || key.equals(getString(R.string.grid_layout_enabled_key))
                     || key.equals(getString(R.string.grid_columns_key))
-                    || key.equals(getString(R.string.grid_columns_landscape_key))
-                    || key.equals(getString(R.string.use_experimental_new_ui_key))) {
+                    || key.equals(getString(R.string.grid_columns_landscape_key))) {
                 updateFlags |= LIST_MODE_UPDATE_FLAG;
             }
         } catch (final Exception e) {

@@ -107,7 +107,6 @@
     <string name="network_error">Erro de rede</string>
     <string name="could_not_load_thumbnails">Non foi posíbel carregar todas as miniaturas</string>
     <string name="youtube_signature_deobfuscation_error">Non foi posíbel descifrar a asinatura do vídeo</string>
-    <string name="parsing_error">Non foi posíbel procesar o sitio web</string>
     <string name="content_not_available">Contido non dispoñíbel</string>
     <string name="could_not_setup_download_menu">Non foi posíbel configurar o menú de descargas</string>
     <string name="app_ui_crash">O aplicativo pechouse</string>
@@ -325,8 +324,6 @@
 \nDe modo que a elección redúcese ao que prefires: velocidade ou información precisa.</string>
     <string name="feed_use_dedicated_fetch_method_disable_button">Desactivar o modo rápido</string>
     <string name="feed_use_dedicated_fetch_method_enable_button">Activa o modo rápido</string>
-    <string name="feed_use_dedicated_fetch_method_summary">Dispoñible nalgúns servizos, normalmente é moito máis rápido pero pode devolver unha cantidade limitada de elementos e moitas veces información incompleta (por exemplo, sen duración, tipo de elemento, sen estado en directo)</string>
-    <string name="feed_use_dedicated_fetch_method_title">Obtén unha transmisión dedicada cando estea dispoñible</string>
     <string name="feed_update_threshold_option_always_update">Sempre actualizado</string>
     <string name="feed_update_threshold_summary">Tempo despois da última actualización antes de que se subscriba unha subscrición - %s</string>
     <string name="feed_update_threshold_title">Limiar da actualización das fontes</string>

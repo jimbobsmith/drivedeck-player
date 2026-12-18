@@ -91,7 +91,7 @@ public final class ExtractorHelper {
                     SearchInfo.getInfo(service,
                             handler));
         } catch (ExtractionException e) {
-            throw new RuntimeException(e);
+            return Single.error(e);
         }
     }
 
@@ -236,10 +236,17 @@ public final class ExtractorHelper {
 
     public static Single<CommentsInfo> getCommentsInfo(final int serviceId, final String url,
                                                        final boolean forceLoad) {
+        return getCommentsInfo(serviceId, url, forceLoad, -1);
+    }
+
+    public static Single<CommentsInfo> getCommentsInfo(final int serviceId, final String url,
+                                                       final boolean forceLoad,
+                                                       final int sortOrder) {
         checkServiceId(serviceId);
-        return checkCache(forceLoad, serviceId, url, InfoItem.InfoType.COMMENT,
+        final String cacheKey = sortOrder < 0 ? url : url + "#comment-sort=" + sortOrder;
+        return checkCache(forceLoad, serviceId, cacheKey, InfoItem.InfoType.COMMENT,
                 Single.fromCallable(() ->
-                        CommentsInfo.getInfo(NewPipe.getService(serviceId), url)));
+                        CommentsInfo.getInfo(NewPipe.getService(serviceId), url, sortOrder)));
     }
 
     public static Single<BulletCommentsInfo> getBulletCommentsInfo(final int serviceId,
@@ -340,6 +347,11 @@ public final class ExtractorHelper {
 
     static void cacheInfo(final int serviceId, @NonNull final String requestedUrl,
                           @NonNull final Info info, @NonNull final InfoItem.InfoType infoType) {
+        // getStreamInfoWithoutException emits an empty placeholder (serviceId -1) on failure.
+        // Never cache it, or every later request for this url gets the broken placeholder.
+        if (info.getServiceId() == -1) {
+            return;
+        }
         CACHE.putInfo(serviceId, requestedUrl, info, infoType);
         // StreamInfo can canonicalize its URL. PlayerMediaItem keeps that canonical URL, while the
         // detail request was cached under the originally entered URL. Cache both keys so clicking

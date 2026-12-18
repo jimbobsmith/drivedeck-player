@@ -38,7 +38,6 @@
 <string name="network_error">Błąd sieci</string>
 <string name="could_not_load_thumbnails">Nie udało się załadować wszystkich miniatur</string>
 <string name="youtube_signature_deobfuscation_error">Nie udało się odszyfrować sygnatury URL wideo</string>
-<string name="parsing_error">Nie udało się przetworzyć strony internetowej</string>
 <string name="content_not_available">Zawartość niedostępna</string>
 <string name="could_not_setup_download_menu">Nie udało się utworzyć menu pobierania</string>
 <string name="sorry_string">Przepraszamy, to nie powinno mieć miejsca.</string>
@@ -120,7 +119,7 @@
 <item quantity="other">%s odpowiedzi</item>
 </plurals>
 <string name="random_play_order_summary">Automatycznie odtwarzaj losowo w twoich lokalnych playlistach, gdy odtwarzasz w tle</string>
-<string name="update_log">### Co nowego\n\n- Naprawiono błąd, przez który filmy nie ładowały się w określonych warunkach (YouTube)\n- Nieznacznie poprawiono szybkość ładowania filmów (YouTube)</string>
+<string name="update_log">### Nowe funkcje\n\n- Znacząco poprawiono szybkość aktualizacji subskrypcji i zmniejszono zużycie pamięci\n- Dodano obsługę sortowania komentarzy\n- Dodano obsługę YouTube Stable Volume (włącz w Ustawieniach zaawansowanych)\n- Pobrane pliki zawierają teraz tytuł wideo, nazwę autora i miniaturę\n- Dodano obsługę osadzania segmentów SponsorBlock jako rozdziałów w pobranych plikach\n\n### Poprawki błędów\n\n- Naprawiono problem, w wyniku którego w określonych warunkach nie dało się odtworzyć żadnego filmu z YouTube\n- Naprawiono problem, w wyniku którego pobieranie filmów z YouTube czasami wybierało niewłaściwą ścieżkę audio\n- Naprawiono nieprawidłowy wygląd strony odtwarzacza w określonych warunkach\n- Naprawiono problemy z desynchronizacją dźwięku i obrazu w odtwarzaczu w określonych warunkach\n- Naprawiono problem, w wyniku którego głośność odtwarzania w tle nie była przywracana po otrzymaniu powiadomienia\n- Naprawiono problem, w wyniku którego przytrzymanie w celu szybkiego przewijania podczas transmisji na żywo mogło powodować nieprawidłową prędkość odtwarzania\n- Naprawiono problem, w wyniku którego jakość wideo YouTube spadała do najniższej i nie można jej było zmienić w określonych warunkach\n- Naprawiono problem, w wyniku którego ikony grup kanałów czasami zmieniały się nieoczekiwanie\n- Naprawiono nieprawidłowe wyświetlanie miniatur dla NicoNico\n- Naprawiono kilka awarii występujących w określonych warunkach\n\n### Zmiany w działaniu\n\n- Ulepszono wyświetlanie i treść komunikatów o błędach\n- Ulepszono wyświetlanie miniatur dla filmów pionowych\n- Komentarze nadrzędne odpowiedzi są domyślnie zwijane\n- Usunięto SponsorBlock dla BiliBili, który jest już niedostępny</string>
 <string name="speeding_playback_title">Przytrzymaj aby przyspieszyć odtwarzanie</string>
 <string name="view_on_github">Zobacz na GitHubie</string>
 <string name="contribution_encouragement">Niezależnie od tego, czy masz pomysł na tłumaczenie, zmiany w projekcie, oczyszczenie kodu źródłowego, czy na naprawdę ciężkie zmiany w kodzie — pomoc jest zawsze mile widziana. Im więcej jest zrobione, tym lepiej!</string>
@@ -481,8 +480,6 @@
 <string name="feed_use_dedicated_fetch_method_help_text">Czy uważasz, że ładowanie kanałów jest zbyt powolne\\? Jeśli tak, spróbuj włączyć szybkie ładowanie (możesz je zmienić w ustawieniach lub naciskając przycisk poniżej).    NewPipe oferuje dwie strategie ładowania kanału:  • Pobieranie całego kanału subskrypcji, co jest powolne, ale kompletne.  • Korzystanie z dedykowanego punktu końcowego usługi, co jest szybkie, ale zwykle nie jest kompletne.    Różnica między nimi polega na tym, że w szybkim zwykle brakuje pewnych informacji, takich jak czas trwania lub typ pozycji (nie można odróżnić wideo na żywo od zwykłych), i może zwrócić mniej pozycji.    YouTube jest przykładem usługi, która oferuje tę szybką metodę z kanałem RSS.    Tak więc wybór sprowadza się do tego, co wolisz: szybkość czy precyzyjne informacje.</string>
 <string name="feed_use_dedicated_fetch_method_disable_button">Wyłącz tryb szybki</string>
 <string name="feed_use_dedicated_fetch_method_enable_button">Włącz tryb szybki</string>
-<string name="feed_use_dedicated_fetch_method_summary">Dostępne w niektórych usługach. Jest zwykle znacznie szybsze, ale może zwrócić ograniczoną liczbę pozycji i często niekompletne informacje (np. brak czasu trwania, typu pozycji, statusu na żywo)</string>
-<string name="feed_use_dedicated_fetch_method_title">Pobieraj z dedykowanego kanału, jeśli jest dostępny</string>
 <string name="feed_update_threshold_option_always_update">Zawsze aktualizuj</string>
 <string name="feed_update_threshold_summary">Czas od ostatniej aktualizacji, zanim subskrypcja zostanie uznana za nieaktualną — %s</string>
 <string name="feed_update_threshold_title">Próg aktualizacji kanału</string>
@@ -715,8 +712,6 @@
 <string name="percent">Procent</string>
 <string name="large_grid">Duża siatka</string>
 <string name="app_update_unavailable_toast">Masz najnowszą wersję PipePipe.</string>
-<string name="feed_fetch_channel_tabs">Pobieranie kart kanału</string>
-<string name="feed_fetch_channel_tabs_summary">Wybór kart do pobrania podczas uaktualniania kanału. Ta opcja nie ma wpływu na kanały uaktualnione za pomocą szybkiego trybu.</string>
 <string name="sponsor_block_category_sponsor">Sponsor</string>
 <string name="sponsor_block_category_intro">Przerwa/Animowane intro</string>
 <string name="sponsor_block_category_outro">Ekran końcowy/Napisy</string>
@@ -798,14 +793,10 @@
 <string name="sponsor_block_manual_skip_button">Pomiń</string>
 <string name="sponsor_block_show_manual_skip_title">Pokaż ręczne przyciski</string>
 <string name="sponsor_block_show_manual_skip_summary">Pokaż przyciski na ekranie do ręcznego pomijania/ anulowania pomijania segmentów. Włączenie tego jest zalecane podczas konfigurowania kategorii SponsorBlock\'a do pomijania ręcznego.</string>
-<string name="soundcloud_go_plus_content_new">To jest utwór z SoundCloud Go+, przynajmniej w twoim kraju, więc nie można go strumieniować oraz pobierać w PipePipe.</string>
-<string name="private_content_new">Ta treść jest prywatna, więc nie może być odtwarzana ani pobierana przez PipePipe.</string>
 <string name="youtube_music_premium_content_new">Ten film jest dostępny tylko dla członków YouTube Music Premium, nie może być odtwarzany ani pobierany przez PipePipe.</string>
 <string name="remove_duplicates">Usuń duplikaty</string>
 <string name="remove_duplicates_popup_title">Usunąć zduplikowane strumienie?</string>
 <string name="remove_duplicates_popup_warning">Zduplikowane strumienie w playliscie zostaną usunięte. Czy napewno chcesz to zrobić? Tego nie da się odwrócić!</string>
-<string name="channel_tab_videos">Filmy</string>
-<string name="channel_tab_tracks">Utwory</string>
 <string name="channel_tab_livestreams">Na żywo</string>
 <string name="channel_tab_shorts">Shorts</string>
 <string name="channel_tab_playlists">Playlisty</string>
@@ -1007,8 +998,6 @@
 <string name="stat_his_rank">Najwyższa ranga</string>
 <string name="stat_like">Łapka w górę</string>
 <string name="stat_dislike">Łapka w dół</string>
-<string name="use_experimental_new_ui_title">Używaj nowego eksperymentalnego interfejsu</string>
-<string name="use_experimental_new_ui_summary"> Używaj nowego interfejsu bazowanego na ComposeU, interfejs jest dalej optymalizowany. Zmienienie tego zrestartuje aplikację.</string>
 <string name="force_end_on_overtime_title">Wymuś koniec po wyznaczonym czasie</string>
 <string name="force_end_on_overtime_summary">Wymuś koniec odtwarzania gdy aktualna pozycja jest większa niż długość strumienia, stosowane jako obejście dla strumieni które nie zatrzymują się naturalnie</string>
 <string name="use_old_search_filter_title">Używaj starych filtrów wyszukiwarki</string>
@@ -1032,7 +1021,6 @@
 <string name="export_data_to_newpipe_summary">Eksportuj kopię zapasową do formatu kompatybilnego z NewPipe</string>
 <string name="settings_category_other_platforms_title">Inne platformy</string>
 <string name="youtube_player_client_title">Endpoint wydobywania YouTube</string>
-<string name="webview_unavailable_youtube_hint">Błąd WebView. Spróbuj ponownie.\n\nJeśli problem będzie się powtarzał, zgłoś go na naszym GitHubie.</string>
 <string name="sponsor_block">SponsorBlock</string>
 <string name="disable_exoplayer_media_codec_async_queueing_title">Wyłącz asynchroniczne kolejkowanie MediaCodec</string>
 <string name="disable_exoplayer_media_codec_async_queueing_summary">Obejście błędów odtwarzania spowodowanych asynchronicznym kolejkowaniem MediaCodec na niektórych urządzeniach. Włączenie tej opcji może poprawić kompatybilność, ale może zmniejszyć wydajność odtwarzania.</string>
@@ -1278,4 +1266,36 @@
 <string name="anti_bot_captcha_hint">%1$s chce zweryfikować, czy nie jesteś botem.</string>
 <string name="anti_bot_captcha_action">Zweryfikuj</string>
 <string name="anti_bot_unknown_service">Ta usługa</string>
+<string name="comments_sort_top">Najlepsze komentarze</string>
+<string name="sponsor_block_download_chapters_title">Dodaj rozdziały do pobieranych plików</string>
+<string name="sponsor_block_download_chapters_summary">Oznacz segmenty SponsorBlock jako rozdziały w pobranych filmach z YouTube (MP4 i WebM)</string>
+<string name="plugin_revoked">Wycofano przez opiekunów repozytorium. Odinstaluj.</string>
+<string name="plugin_revoked_reason">Wycofano przez opiekunów repozytorium: %1$s. Odinstaluj.</string>
+<string name="youtube_drc_title">Stabilna głośność (DRC)</string>
+<string name="youtube_drc_summary">Zmniejsza różnice między cichymi a głośnymi dźwiękami. Dostępne tylko w przypadku niektórych filmów z YouTube.</string>
+<string name="feed_use_dedicated_fetch_method_title">Włącz kanał RSS dla YouTube</string>
+<string name="feed_use_dedicated_fetch_method_summary">Pobiera najnowsze filmy, transmisje na żywo i shorts kanału za pośrednictwem jego kanału RSS. Jest szybsza niż domyślna metoda.</string>
+<string name="plugin_token_title">Token dostępu</string>
+<string name="plugin_token_summary">Wprowadź token dostępu dostarczony przez usługę.</string>
+<string name="feed_check_livestreams_title">Sprawdzaj transmisje na żywo podczas aktualizacji kanału</string>
+<string name="feed_check_livestreams_summary">Ładuje także kartę Na żywo w usługach, które nie korzystają z RSS. Ostrzeżenie: podwaja to czas ładowania i zwiększa ryzyko zablokowania przez usługę.</string>
+<string name="parsing_error">Nie udało się przetworzyć danych.</string>
+<string name="private_content_new">Ta zawartość jest prywatna.</string>
+<string name="webview_unavailable_youtube_hint">Nie udało się zainicjować Android WebView.</string>
+<string name="show_error_warnings_summary">Pokazuj ostrzeżenia o niekompletnych danych lub nieudanych zadaniach w tle, takich jak ładowanie miniatur i podpowiedzi wyszukiwania.</string>
+<string name="show_error_warnings">Pokazuj niekrytyczne ostrzeżenia</string>
+<string name="playlist_shortcut_unavailable">Nie udało się dodać skrótu do playlisty na ekranie głównym.</string>
+<string name="service_instances_unavailable">Ustawienia instancji są niedostępne dla tej usługi.</string>
+<string name="access_restricted">Dostęp do tej zawartości jest ograniczony.</string>
+<string name="paid_access_required">Ta zawartość wymaga zakupu lub płatnego członkostwa.</string>
+<string name="webview_provider_missing">Wymagany jest Android WebView. Upewnij się, że jest zainstalowany i włączony na urządzeniu.</string>
+<string name="sponsor_block_vote_failed">Nie udało się wysłać głosu w SponsorBlock.</string>
+<string name="ui_operation_failed">Nie udało się wykonać tej czynności.</string>
+<string name="player_decoder_hint">Dekoder nie mógł się uruchomić. Spróbuj innego formatu wideo lub zewnętrznego odtwarzacza.</string>
+<string name="player_media_parsing_failure">Nie udało się odczytać formatu mediów ani manifestu strumienia.</string>
+<string name="player_surface_failure">Powierzchnia wyjścia wideo jest już niedostępna.</string>
+<string name="player_renderer_failure">Nie udało się zdekodować ani wyrenderować mediów.</string>
+<string name="player_live_window_failure">Nie udało się nadrobić opóźnienia transmisji na żywo.</string>
+<string name="settings_category_errors_title">Błędy</string>
+<string name="report_all_panel_errors">Zezwalaj na zgłaszanie wszystkich błędów z panelu błędów</string>
 </resources>

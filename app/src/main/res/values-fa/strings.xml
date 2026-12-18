@@ -36,7 +36,6 @@
     <string name="network_error">خطای شبکه</string>
     <string name="could_not_load_thumbnails">نمی‌توان تمام بندانگشتی‌ها را بار کرد</string>
     <string name="youtube_signature_deobfuscation_error">نمی‌توان امضای نشانی اینترنتی ویدیو را رمزگشایی کرد</string>
-    <string name="parsing_error">نمی‌توان پایگاه وب را تجزیه کرد</string>
     <string name="content_not_available">محتوا در دسترس نیست</string>
     <string name="could_not_setup_download_menu">نمی‌توان فهرست بارگیری را برپا ساخت</string>
     <string name="sorry_string">ببخشید! نباید این اتّفاق زخ می‌داد.</string>
@@ -491,8 +490,6 @@
 \nیوتیوب نمونه‌ای از یک خدمت است که چنین روش سریعی را از طریق خوراک RSS ارائه می‌دهد.
 \n
 \nدر نتیجه انتخاب به این بر می‌گردد که کدام یک برای‌تان ترجیح داشته باشد: سرعیت یا اطلاعات دقیق.</string>
-    <string name="feed_use_dedicated_fetch_method_summary">در برخی خدمات دردسترس است، معمولا خیلی سریع‌تر است، ولی ممکن است مواردی محدودتر و اغلب با اطلاعات ناقص (مثلا بدون طول زمان، نوع مورد و یا وضعیت زنده بود) ارائه دهد</string>
-    <string name="feed_use_dedicated_fetch_method_title">دریافت از خوراک اختصاصی هر زمان که در دسترس باشد</string>
     <string name="feed_update_threshold_option_always_update">همواره به‌روز شود</string>
     <string name="feed_update_threshold_summary">مدت زمان سپری شده پس از آخرین به‌روزرسانی پیش از آن که یک اشتراک، قدیمی به حساب بیاید — %s</string>
     <string name="feed_update_threshold_title">آستانه به‌روزرسانی خوراک</string>
