@@ -9,6 +9,10 @@ import org.schabi.newpipe.extractor.exceptions.ReCaptchaException
 
 /** DD: which errors offer a Proton server switch on the error panel (upstream v5.7.0 merge). */
 class ErrorResolverProtonTest {
+    private companion object {
+        const val YOUTUBE = 0
+    }
+
     @Test fun theBotCheckOffersASwitch() {
         assertTrue(ErrorResolver.resolve(AntiBotException("Sign in to confirm you’re not a bot")).protonBlock)
     }
@@ -19,7 +23,8 @@ class ErrorResolverProtonTest {
     }
 
     @Test fun aCaptchaKeepsItsOwnRecoveryAndOffersNoSwitch() {
-        val captcha = ReCaptchaException("captcha", "https://www.youtube.com/sorry/index")
+        // With the service known, so naming it needs no lookup of every service's site.
+        val captcha = ReCaptchaException(YOUTUBE, "captcha", "https://www.youtube.com/sorry/index")
         assertFalse(ErrorResolver.resolve(captcha).protonBlock)
         assertFalse(ErrorResolver.resolve(RuntimeException("wrapped", captcha)).protonBlock)
     }
