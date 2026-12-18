@@ -10,15 +10,15 @@ import org.schabi.newpipe.drivedeck.ProtonBlockPolicy.Decision
 import org.schabi.newpipe.drivedeck.ProtonBlockPolicy.Mode
 import org.schabi.newpipe.extractor.exceptions.AntiBotException
 import org.schabi.newpipe.extractor.exceptions.ContentNotAvailableException
-import org.schabi.newpipe.player.mediasource.FailedMediaSource
 import java.io.IOException
 
 class ProtonBlockPolicyTest {
     @Test fun theBotCheckCountsWhereverItIsInTheCauses() {
         val bot = AntiBotException("Sign in to confirm you’re not a bot")
         assertEquals(Block.IP_BLOCK, ProtonBlockPolicy.classify(bot))
-        // How a play queue item that failed to load reaches the player.
-        val queued = IOException(FailedMediaSource.StreamInfoLoadException(bot))
+        // How a play queue item that failed to load reaches the player (FailedMediaSource wraps
+        // the raw error since upstream v5.7.0; StreamInfoLoadException is gone).
+        val queued = IOException(bot)
         assertEquals(Block.IP_BLOCK, ProtonBlockPolicy.classify(RuntimeException("Source error", queued)))
     }
 
