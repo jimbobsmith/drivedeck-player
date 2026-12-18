@@ -272,10 +272,9 @@ public final class Player {
                 new DefaultBandwidthMeter.Builder(context).build());
         loadController = new LoadController(PlayerHelper.getEarlyBufferUs(context));
 
-        renderFactory = prefs.getBoolean(
+        renderFactory = new CustomRenderersFactory(context, prefs.getBoolean(
                 context.getString(
-                        R.string.always_use_exoplayer_set_output_surface_workaround_key), false)
-                ? new CustomRenderersFactory(context) : new DefaultRenderersFactory(context);
+                        R.string.always_use_exoplayer_set_output_surface_workaround_key), false));
 
         if (prefs.getBoolean(context.getString(
                 R.string.disable_exoplayer_media_codec_async_queueing_key), false)) {
@@ -452,6 +451,7 @@ public final class Player {
     }
 
     public void destroy() {
+        playerErrorHandler.clearRecoveryReport();
         if (DEBUG) {
             Log.d(TAG, "destroy() called");
         }
@@ -810,6 +810,9 @@ public final class Player {
     }
 
     void onPlaybackStateChanged(final int playbackState) {
+        if (playbackState == com.google.android.exoplayer2.Player.STATE_READY) {
+            playerErrorHandler.clearRecoveryReport();
+        }
         playbackStateController.onPlaybackStateChanged(playbackState);
     }
 
@@ -1069,6 +1072,7 @@ public final class Player {
     }
 
     void onPlaybackSynchronize(@NonNull final PlayerMediaItem item, final boolean wasBlocked) {
+        playerErrorHandler.onItemSynchronized(item.getUuid());
         transportController.onPlaybackSynchronize(item, wasBlocked);
     }
 

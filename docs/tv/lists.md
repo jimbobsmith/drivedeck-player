@@ -1,22 +1,13 @@
 # TV remote: list items (#74)
 
-Part of the TV remote work (#72, see `README.md` in this folder once #72 is merged).
+Part of the TV remote work (#72, see `README.md` in this folder).
 
-With **Settings → Advanced → "Use experimental new UI"** on, list items (home feeds, search,
-channels, playlists, history) are Compose items, one `ComposeView` per RecyclerView row
-(`InfoListAdapter` / `LocalItemListAdapter` pick `ComposeInfoItemHolder` /
-`ComposeLocalItemHolder` only then; `ThemeHelper.shouldUseExperimentalNewUi` defaults to off).
-The default holders are the upstream View items, which already take the remote's focus as one
-stop each and are not changed here. On a TV (`DeviceUtils.isTv`) `TvListItems.bind` makes each
-item one View-level focus stop:
+Upstream PipePipe v5.7.0 removed the experimental Compose list UI ("Use experimental new UI"), so
+every list (home feeds, search, channels, playlists, history) now uses the upstream View items.
+Those already take the remote's focus as one stop each: OK opens the item, a long OK opens its
+menu, and the focus frame (`FocusOverlayView`) draws around the whole item.
 
-- the `ComposeView` is focusable and clickable: OK opens the item, a long OK opens its menu;
-- its descendants are blocked from focus and the Compose clickable gets `canFocus = false`;
-- RecyclerView's own list/grid focus search moves between items, and the focus frame
-  (`FocusOverlayView`) draws around the whole item.
+DD's `TvListItems` helper, which made each Compose item a single View-level focus stop, went with
+the Compose holders in the v5.7.0 merge. Nothing replaces it because nothing needs to.
 
-Phones and tablets keep the Compose clickable as before. Drag handles of local playlists are not
-reachable with a remote (they were not before either).
-
-Field gate (open): JR checks on the Fire TV Stick after a pre-release, with "Use experimental
-new UI" turned on (the default items need no check for this change).
+Field gate (open): JR checks list focus on the Fire TV Stick after a pre-release.

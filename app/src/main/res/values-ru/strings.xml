@@ -52,7 +52,6 @@
     <string name="downloads">Загрузки</string>
     <string name="downloads_title">Загрузки</string>
     <string name="error_report_title">Отчёт об ошибке</string>
-    <string name="parsing_error">Не удалось разобрать веб-сайтe</string>
     <string name="content_not_available">Контент недоступен</string>
     <string name="could_not_setup_download_menu">Не удалось создать меню загрузки</string>
     <string name="app_ui_crash">Приложение/UI завершило работу</string>
@@ -491,8 +490,6 @@
 \nКак пример, YouTube поддерживает быстрое обновление.
 \n
 \nВыбор за вами: скорость или точность.</string>
-    <string name="feed_use_dedicated_fetch_method_title">Обновление по RSS, если доступно</string>
-    <string name="feed_use_dedicated_fetch_method_summary">Доступно для некоторых сервисов, быстрое, может возвращать не всё содержимое канала и не содержать часть сведений (длительность, статус трансляции)</string>
     <string name="feed_update_threshold_summary">Время после последнего обновления, по истечении которого подписка считается устаревшей — %s</string>
     <string name="restricted_video">Это видео имеет возрастное ограничение.\n\nВключите \"%1$s\" в настройках, если хотите его видеть.</string>
     <string name="content_not_supported">NewPipe не поддерживает этот контент.
@@ -750,8 +747,6 @@ PipePipe предлагает две стратегии загрузки лен�
 
 
 Таким образом, выбор сводится к тому, что для вас важнее: скорость или точность информации.</string>
-    <string name="feed_fetch_channel_tabs">Загружать вкладки канала</string>
-    <string name="feed_fetch_channel_tabs_summary">Какие вкладки загружать при обновлении ленты. Этот параметр не влияет на обновление канала в быстром режиме.</string>
     <string name="sponsor_block">SponsorBlock</string>
     <string name="sponsor_block_category_sponsor">Спонсор</string>
     <string name="sponsor_block_category_intro">>Интермедия/Вступительная анимация</string>
@@ -841,8 +836,6 @@ PipePipe предлагает две стратегии загрузки лен�
     <string name="content_not_supported_new">Этот контент пока не поддерживается в PipePipe.
 
 Надеемся, поддержка появится в будущих версиях.</string>
-    <string name="soundcloud_go_plus_content_new">Этот трек относится к категории SoundCloud Go+ (по крайней мере, в вашей стране), поэтому PipePipe не может его воспроизвести или скачать.</string>
-    <string name="private_content_new">Это приватный контент, поэтому PipePipe не может его воспроизвести или скачать.</string>
     <string name="youtube_music_premium_content_new">Это видео доступно только для подписчиков YouTube Music Premium, поэтому PipePipe не может его воспроизвести или скачать.</string>
     <string name="live_not_started">Трансляция ещё не началась.</string>
     <string name="paid_content_new">Это платный контент, поэтому PipePipe не может его воспроизвести или скачать.</string>
@@ -852,8 +845,6 @@ PipePipe предлагает две стратегии загрузки лен�
     <string name="remove_duplicates_popup_warning">Дубликаты видео в плейлисте будут удалены.
 
 Вы уверены? Это действие нельзя отменить!</string>
-    <string name="channel_tab_videos">Видео</string>
-    <string name="channel_tab_tracks">Треки</string>
     <string name="channel_tab_livestreams">Стримы</string>
     <string name="channel_tab_shorts">Shorts</string>
     <string name="channel_tab_playlists">Подборки</string>

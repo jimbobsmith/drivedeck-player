@@ -115,7 +115,6 @@ class FeedFragment : BaseStateFragment<FeedState>(), BackPressable {
     private var onSettingsChangeListener: SharedPreferences.OnSharedPreferenceChangeListener? = null
     private var updateListViewModeOnResume = false
     private var updatePullToRefreshOnResume = false
-    private var isRefreshing = false
 
     private var lastNewItemsCount = 0
 
@@ -194,6 +193,13 @@ class FeedFragment : BaseStateFragment<FeedState>(), BackPressable {
         playlistControlBinding = PlaylistControlBinding.bind(feedBinding.playlistControl.root)
         feedBinding.playlistControl.root.configure(getString(R.string.list_control_page_feed))
         super.onViewCreated(rootView, savedInstanceState)
+        if (groupId != FeedGroupEntity.GROUP_ALL_ID) {
+            NewPipeDatabase.getInstance(requireContext()).feedGroupDAO().observeGroup(groupId)
+                .observe(viewLifecycleOwner) { group ->
+                    groupName = group?.name.orEmpty()
+                    if (isResumed) updateGroupTitle()
+                }
+        }
         updatePullToRefreshState()
 
         requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, object : OnBackPressedCallback(true) {
@@ -415,17 +421,15 @@ class FeedFragment : BaseStateFragment<FeedState>(), BackPressable {
     private fun Menu.isItemVisible(@IdRes itemId: Int): Boolean =
         findItem(itemId)?.let { it.isVisible } ?: false
 
+    private fun updateGroupTitle() {
+        activity.supportActionBar?.title = groupName.ifEmpty { getString(R.string.fragment_feed_title) }
+    }
+
     override fun onCreateOptionsMenu(menu: Menu, inflater: MenuInflater) {
         super.onCreateOptionsMenu(menu, inflater)
 
         activity.supportActionBar?.setDisplayShowTitleEnabled(true)
-        if (groupName == ""){
-            activity.supportActionBar?.setTitle(R.string.fragment_feed_title)
-        } else {
-            activity.supportActionBar?.title = groupName
-        }
-
-//        activity.supportActionBar?.subtitle = groupName
+        updateGroupTitle()
 
         inflater.inflate(R.menu.menu_feed_fragment, menu)
         inflater.inflate(R.menu.menu_multi_select, menu)
@@ -701,36 +705,24 @@ class FeedFragment : BaseStateFragment<FeedState>(), BackPressable {
     // Handling
     // //////////////////////////////////////////////////////////////////////////
 
-    override fun showLoading() {
-        super.showLoading()
-        feedBinding.itemsList.animateHideRecyclerViewAllowingScrolling()
-        feedBinding.refreshRootView.animate(false, 0)
-        feedBinding.loadingProgressText.animate(true, 200)
-        feedBinding.swipeRefreshLayout.isRefreshing = true
-        isRefreshing = true
-    }
-
     override fun hideLoading() {
         super.hideLoading()
         feedBinding.itemsList.animate(true, 0)
         feedBinding.refreshRootView.animate(true, 200)
-        feedBinding.loadingProgressText.animate(false, 0)
         feedBinding.swipeRefreshLayout.isRefreshing = false
-        isRefreshing = false
     }
 
     override fun showEmptyState() {
         super.showEmptyState()
         feedBinding.itemsList.animateHideRecyclerViewAllowingScrolling()
         feedBinding.refreshRootView.animate(true, 200)
-        feedBinding.loadingProgressText.animate(false, 0)
         feedBinding.swipeRefreshLayout.isRefreshing = false
         playlistControlBinding?.root?.isVisible = false
     }
 
     override fun handleResult(result: FeedState) {
         when (result) {
-            is FeedState.ProgressState -> handleProgressState(result)
+            is FeedState.ProgressState -> handleProgressState()
             is FeedState.LoadedState -> handleLoadedState(result)
             is FeedState.ErrorState -> if (handleErrorState(result)) return
         }
@@ -742,30 +734,12 @@ class FeedFragment : BaseStateFragment<FeedState>(), BackPressable {
         super.handleError()
         feedBinding.itemsList.animateHideRecyclerViewAllowingScrolling()
         feedBinding.refreshRootView.animate(false, 0)
-        feedBinding.loadingProgressText.animate(false, 0)
         feedBinding.swipeRefreshLayout.isRefreshing = false
-        isRefreshing = false
     }
 
-    private fun handleProgressState(progressState: FeedState.ProgressState) {
-        showLoading()
-
-        val isIndeterminate = progressState.currentProgress == -1 &&
-            progressState.maxProgress == -1
-
-        feedBinding.loadingProgressText.text = if (!isIndeterminate) {
-            "${progressState.currentProgress}/${progressState.maxProgress}"
-        } else if (progressState.progressMessage > 0) {
-            getString(progressState.progressMessage)
-        } else {
-            "∞/∞"
-        }
-
-        feedBinding.loadingProgressBar.isIndeterminate = isIndeterminate ||
-            (progressState.maxProgress > 0 && progressState.currentProgress == 0)
-        feedBinding.loadingProgressBar.progress = progressState.currentProgress
-
-        feedBinding.loadingProgressBar.max = progressState.maxProgress
+    private fun handleProgressState() {
+        // progress is shown by the notification, only show the pull-to-refresh indicator here
+        feedBinding.swipeRefreshLayout.isRefreshing = true
     }
 
     private fun showInfoItemDialog(item: StreamInfoItem) {
@@ -782,7 +756,7 @@ class FeedFragment : BaseStateFragment<FeedState>(), BackPressable {
                 selection.toggle(item.streamWithState.stream.uid)
                 return
             }
-            if (item is StreamItem && !isRefreshing) {
+            if (item is StreamItem) {
                 val stream = item.streamWithState.stream
 
                 if (autoBackgroundPlaying) {
@@ -804,7 +778,7 @@ class FeedFragment : BaseStateFragment<FeedState>(), BackPressable {
         }
 
         override fun onItemLongClick(item: Item<*>, view: View): Boolean {
-            if (item is StreamItem && !isRefreshing) {
+            if (item is StreamItem) {
                 showInfoItemDialog(item.streamWithState.stream.toStreamInfoItem())
                 return true
             }
@@ -883,7 +857,7 @@ class FeedFragment : BaseStateFragment<FeedState>(), BackPressable {
 
     private fun handleItemsErrors(errors: List<Throwable>) {
         errors.forEachIndexed { i, t ->
-            if (t is FeedLoadService.RequestException &&
+            if (t is FeedLoadService.RequestException && !t.isWarning &&
                 t.cause is ContentNotAvailableException
             ) {
                 Single.fromCallable {
@@ -910,7 +884,10 @@ class FeedFragment : BaseStateFragment<FeedState>(), BackPressable {
         }
 
         if (errors.isNotEmpty()) {
-            ErrorUtil.showSnackbar(this, ErrorInfo(errors, UserAction.REQUESTED_FEED, ""))
+            // Optional field errors must not displace real channel failures in a capped report.
+            val failures = errors.filterNot { it is FeedLoadService.RequestException && it.isWarning }
+            val report = ErrorInfo(failures.ifEmpty { errors }, UserAction.REQUESTED_FEED, "")
+            ErrorUtil.showSnackbar(this, if (failures.isEmpty()) report.asWarning() else report)
         }
     }
 
@@ -969,7 +946,7 @@ class FeedFragment : BaseStateFragment<FeedState>(), BackPressable {
     ) {
         val sharedPreferences = PreferenceManager.getDefaultSharedPreferences(requireContext())
         val isFastFeedModeEnabled = sharedPreferences.getBoolean(
-            getString(R.string.feed_use_dedicated_fetch_method_key), false
+            getString(R.string.feed_use_dedicated_fetch_method_key), true
         )
 
         val builder = AlertDialog.Builder(requireContext())
