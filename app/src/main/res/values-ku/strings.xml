@@ -91,7 +91,6 @@
     <string name="general_error">هەڵە</string>
     <string name="network_error">کێشە لە هێڵەکەتدا هەیە</string>
     <string name="could_not_load_thumbnails">ناتوانرێ هەموو وێنۆچکەکان باربکرێن</string>
-    <string name="parsing_error">ناتوانرێ ماڵپەڕ شیبکرێتەوە</string>
     <string name="content_not_available">ناوەڕۆک بەردەست نییە</string>
     <string name="could_not_setup_download_menu">ناتوانرێ لیستی دابەزاندن دابنرێ</string>
     <string name="app_ui_crash">ئەپ/ڕووکار ڕاوەستا</string>
@@ -456,8 +455,6 @@
     <string name="feed_update_threshold_title">نوێکاری دیار</string>
     <string name="feed_update_threshold_summary">کاتی پاش دواین نوێکردنەوە دوای بەشداربوون ڕەچاوکراوە — %s</string>
     <string name="feed_update_threshold_option_always_update">هەمیشە نوێکردنەوە</string>
-    <string name="feed_use_dedicated_fetch_method_title">تێکەڵکردن لە دیاری تەرخانکراوەوە کاتێ بەردەست بوو</string>
-    <string name="feed_use_dedicated_fetch_method_summary">لەهەندێ خزمەتگوزاریدا بەردەستە، هەمیشە خێرایە بەڵام ڕەنگە هەندێ لە بابەتەکان زانیارییەکانیان ناتەواو بێت (وەک نەبوونی ماوە، جۆری بابەت ، نەبوونی پەخش).</string>
     <string name="feed_use_dedicated_fetch_method_enable_button">چالاککردنی دۆخی خێرا</string>
     <string name="feed_use_dedicated_fetch_method_disable_button">چالاک نەکردنی دۆخی خێرا</string>
     <string name="feed_use_dedicated_fetch_method_help_text">ئایا توانای بارکردن لاوازە؟ گەر وایە ئەوا بارکردنی خێرا تاقی بکەرەوە (دەتوانی بیگۆڕیت لە بەشی ڕێکخستنەکان لەڕێگای گرتەکردن لەم دوگمەیەی خوارەوە).

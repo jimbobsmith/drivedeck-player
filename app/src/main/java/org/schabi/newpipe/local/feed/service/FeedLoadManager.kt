@@ -20,14 +20,13 @@ import org.schabi.newpipe.extractor.ServiceList
 import org.schabi.newpipe.extractor.feed.FeedInfo
 import org.schabi.newpipe.extractor.ListInfo
 import org.schabi.newpipe.extractor.exceptions.ContentNotAvailableException
-import org.schabi.newpipe.extractor.exceptions.ContentNotSupportedException
+import org.schabi.newpipe.extractor.linkhandler.ChannelTabs
 import org.schabi.newpipe.extractor.stream.StreamInfoItem
 import org.schabi.newpipe.local.feed.FeedDatabaseManager
 import org.schabi.newpipe.local.subscription.SubscriptionManager
-import org.schabi.newpipe.util.ChannelTabHelper
 import org.schabi.newpipe.util.ExtractorHelper.getChannelInfo
 import org.schabi.newpipe.util.ExtractorHelper.getChannelTab
-import org.schabi.newpipe.util.ExtractorHelper.getMoreChannelTabItems
+import org.schabi.newpipe.util.ExtractorHelper.getMoreChannelItems
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
 import java.util.concurrent.ConcurrentHashMap
@@ -76,6 +75,11 @@ class FeedLoadManager(private val context: Context) {
         val defaultSharedPreferences = PreferenceManager.getDefaultSharedPreferences(context)
         val useFeedExtractor = defaultSharedPreferences.getBoolean(
             context.getString(R.string.feed_use_dedicated_fetch_method_key),
+            true
+        )
+
+        val checkLivestreams = defaultSharedPreferences.getBoolean(
+            context.getString(R.string.feed_check_livestreams_key),
             false
         )
 
@@ -137,7 +141,7 @@ class FeedLoadManager(private val context: Context) {
                 val wait = maxOf(0, delay - (now - lastFetch))
 
                 Flowable.just(subscriptionEntity)
-                    .delay(wait, TimeUnit.MILLISECONDS)
+                    .delay(wait, TimeUnit.MILLISECONDS, Schedulers.io())
                     .map {
                         lastFetchTimePerService[serviceId] = System.currentTimeMillis()
                         it
@@ -171,9 +175,8 @@ class FeedLoadManager(private val context: Context) {
                                 }
 
                                 if (originalInfo == null) {
-                                    // use the normal channel tabs extractor if either the user wants it, or
+                                    // use the channel's videos if either the user wants it, or
                                     // the current service does not have a dedicated feed extractor
-
                                     val channelInfo = getChannelInfo(
                                         subscriptionEntity.serviceId,
                                         subscriptionEntity.url, true
@@ -183,40 +186,33 @@ class FeedLoadManager(private val context: Context) {
                                     errors.addAll(channelInfo.errors)
                                     originalInfo = channelInfo
 
-                                    streams = channelInfo.tabs
-                                        .filter { tab ->
-                                            ChannelTabHelper.fetchFeedChannelTab(
-                                                context,
-                                                defaultSharedPreferences,
-                                                tab
-                                            )
-                                        }
-                                        .map {
-                                            Pair(
-                                                getChannelTab(subscriptionEntity.serviceId, it, true)
-                                                    .onErrorReturn(storeOriginalErrorAndRethrow)
-                                                    .blockingGet(),
-                                                it
-                                            )
-                                        }
-                                        .flatMap { (channelTabInfo, linkHandler) ->
-                                            errors.addAll(channelTabInfo.errors)
-                                            if (channelTabInfo.relatedItems.isEmpty()) {
-                                                if (channelTabInfo.nextPage == null) {
-                                                    return@flatMap emptyList()
-                                                }
-                                                val infoItemsPage = getMoreChannelTabItems(
-                                                    subscriptionEntity.serviceId,
-                                                    linkHandler, channelTabInfo.nextPage
-                                                )
-                                                    .blockingGet()
-                                                errors.addAll(infoItemsPage.errors)
-                                                return@flatMap infoItemsPage.items
-                                            } else {
-                                                return@flatMap channelTabInfo.relatedItems
+                                    val videos = if (channelInfo.relatedItems.isEmpty() && channelInfo.nextPage != null) {
+                                        val infoItemsPage = getMoreChannelItems(
+                                            subscriptionEntity.serviceId,
+                                            subscriptionEntity.url, channelInfo.nextPage
+                                        )
+                                            .blockingGet()
+                                        errors.addAll(infoItemsPage.errors)
+                                        infoItemsPage.items
+                                    } else {
+                                        channelInfo.relatedItems
+                                    }
+                                    streams = videos
+                                    if (checkLivestreams) {
+                                        channelInfo.tabs.firstOrNull {
+                                            it.contentFilters.firstOrNull()?.name == ChannelTabs.LIVESTREAMS
+                                        }?.let { tab ->
+                                            val liveInfo = getChannelTab(channelInfo.serviceId, tab, true)
+                                                .doOnError { errors.add(it) }
+                                                .onErrorComplete()
+                                                .blockingGet()
+                                            if (liveInfo != null) {
+                                                errors.addAll(liveInfo.errors)
+                                                val liveItems = liveInfo.relatedItems.filterIsInstance<StreamInfoItem>()
+                                                streams = (videos + liveItems).distinctBy { it.url }
                                             }
                                         }
-                                        .filterIsInstance<StreamInfoItem>()
+                                    }
                                 }
                                 streams = streams?.filterNot { it.isRoundPlayStream || (filterFutureItems && it.uploadDate != null && it.uploadDate!!.offsetDateTime().isAfter(OffsetDateTime.now())) }
 
@@ -326,9 +322,6 @@ class FeedLoadManager(private val context: Context) {
                     when {
                         notification.isOnNext -> {
                             val info = notification.value!!
-                            val reportableErrors = info.errors.filterNot {
-                                it is ContentNotSupportedException
-                            }
 
                             // skip channels unsubscribed while the feed was updating
                             if (!subscriptionManager.updateFromInfo(info)) continue
@@ -337,19 +330,19 @@ class FeedLoadManager(private val context: Context) {
 
                             feedDatabaseManager.upsertAll(info.uid, info.streams)
 
-                            if (reportableErrors.isNotEmpty()) {
+                            if (info.errors.isNotEmpty()) {
                                 // Log errors for this specific channel
-                                Log.w(TAG, "Channel '${info.name}' (${info.serviceId}:${info.url}) had ${reportableErrors.size} error(s):")
-                                reportableErrors.forEachIndexed { index, error ->
+                                Log.w(TAG, "Channel '${info.name}' (${info.serviceId}:${info.url}) had ${info.errors.size} error(s):")
+                                info.errors.forEachIndexed { index, error ->
                                     Log.w(TAG, "  Error ${index + 1}: ${error.javaClass.simpleName}: ${error.message}", error)
                                 }
 
                                 feedResultsHolder.addErrors(
-                                    reportableErrors.map {
+                                    info.errors.map {
                                         FeedLoadService.RequestException(
                                             info.uid,
                                             "${info.serviceId}:${info.url}",
-                                            it
+                                            it, isWarning = info.streams.isNotEmpty()
                                         )
                                     }
                                 )
@@ -376,14 +369,13 @@ class FeedLoadManager(private val context: Context) {
 
         private fun filterNewStreams(list: List<StreamInfoItem>): List<StreamInfoItem> {
             return list.filter {
-                !feedDatabaseManager.doesStreamExist(it) &&
-                        it.uploadDate != null &&
-                        // Streams older than this date are automatically removed from the feed.
-                        // Therefore, streams which are not in the database,
-                        // but older than this date, are considered old.
-                        it.uploadDate!!.offsetDateTime().isAfter(
-                            FeedDatabaseManager.FEED_OLDEST_ALLOWED_DATE
-                        )
+                val uploadDate = it.uploadDate ?: return@filter false
+                // Streams older than this date are automatically removed from the feed.
+                // Therefore, streams which are not in the database,
+                // but older than this date, are considered old.
+                uploadDate.offsetDateTime().isAfter(
+                    FeedDatabaseManager.FEED_OLDEST_ALLOWED_DATE
+                ) && !feedDatabaseManager.doesStreamExist(it)
             }
         }
     }

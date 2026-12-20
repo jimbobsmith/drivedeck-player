@@ -206,7 +206,6 @@
     <string name="network_error">Eroare de rețea</string>
     <string name="could_not_load_thumbnails">Nu s-au putut încărca toate miniaturile</string>
     <string name="youtube_signature_deobfuscation_error">Nu s-a putut deobfusca semnătura URL-ului video</string>
-    <string name="parsing_error">Nu s-a putut analiza site-ul web</string>
     <string name="content_not_available">Conținut indisponibil</string>
     <string name="could_not_setup_download_menu">Nu s-a putut configura meniul de descărcare</string>
     <string name="app_ui_crash">Aplicația/interfața s-a blocat</string>
@@ -636,8 +635,6 @@
     <string name="feed_load_error_account_info">Nu s-a putut încărca fluxul pentru „%s”.</string>
     <string name="feed_load_error_terminated_new">Contul autorului a fost închis.\nPipePipe nu va mai putea încărca acest flux în viitor.\nDoriți să vă dezabonați de la acest canal?</string>
     <string name="feed_load_error_fast_unknown">Modul rapid de flux nu oferă mai multe informații despre aceasta.</string>
-    <string name="feed_use_dedicated_fetch_method_title">Preluați din fluxul dedicat când este disponibil</string>
-    <string name="feed_use_dedicated_fetch_method_summary">Disponibil la unele servicii; este de obicei mult mai rapid, dar poate returna un număr limitat de elemente și adesea informații incomplete (de exemplu, fără durată, tip de element sau stare live)</string>
     <string name="feed_use_dedicated_fetch_method_enable_button">Activează modul rapid</string>
     <string name="feed_use_dedicated_fetch_method_disable_button">Dezactivează modul rapid</string>
     <string name="feed_use_dedicated_fetch_method_help_text_new">Considerați că încărcarea fluxului este prea lentă? Dacă da, încercați să activați încărcarea rapidă (o puteți modifica din setări sau apăsând butonul de mai jos).
@@ -652,8 +649,6 @@
         \n
         \nAșadar, alegerea se rezumă la ce preferați: viteză sau informații precise.</string>
     <string name="feed_toggle_show_played_items">Afișează elementele vizionate</string>
-    <string name="feed_fetch_channel_tabs">Preluați filele canalului</string>
-    <string name="feed_fetch_channel_tabs_summary">Filele de preluat la actualizarea fluxului. Această opțiune nu are efect dacă un canal este actualizat folosind modul rapid.</string>
     <string name="sponsor_block">SponsorBlock</string>
     <string name="sponsor_block_category_sponsor">Sponsor</string>
     <string name="sponsor_block_category_intro">Pauză/animație introductivă</string>
@@ -757,8 +752,6 @@
     <string name="no_appropriate_file_manager_message_android_10">Nu a fost găsit un manager de fișiere potrivit pentru această acțiune.
         \nVă rugăm să instalați un manager de fișiere compatibil cu Storage Access Framework</string>
     <string name="georestricted_content">Acest conținut nu este disponibil în țara dvs.</string>
-    <string name="soundcloud_go_plus_content_new">Aceasta este o piesă SoundCloud Go+, cel puțin în țara dvs., deci nu poate fi redată în flux sau descărcată de PipePipe.</string>
-    <string name="private_content_new">Acest conținut este privat, deci nu poate fi redat în flux sau descărcat de PipePipe.</string>
     <string name="youtube_music_premium_content_new">Acest videoclip este disponibil doar membrilor YouTube Music Premium, deci nu poate fi redat în flux sau descărcat de PipePipe.</string>
     <string name="live_not_started">Transmisiunea live nu a început încă.</string>
     <string name="account_terminated">Cont închis</string>
@@ -802,8 +795,6 @@
     <string name="remove_duplicates_popup_warning">Fluxurile duplicate din lista de redare vor fi eliminate.
         \n
         \nSigur doriți? Această acțiune nu poate fi anulată!</string>
-    <string name="channel_tab_videos">Videoclipuri</string>
-    <string name="channel_tab_tracks">Piese</string>
     <string name="channel_tab_livestreams">În direct</string>
     <string name="channel_tab_shorts">Shorts</string>
     <string name="channel_tab_playlists">Liste redare</string>
@@ -1073,8 +1064,6 @@
     <string name="pin_video_to_top_title">Fixează videoclipul sus</string>
     <string name="pin_video_to_top_summary">Menține videoclipul fixat sus în timp ce derulați pagina cu detaliile videoclipului</string>
     <string name="settings_category_behavior_title">Comportament</string>
-    <string name="use_experimental_new_ui_title">Folosește interfața nouă experimentală</string>
-    <string name="use_experimental_new_ui_summary">Folosește noua interfață bazată pe Compose, încă în curs de optimizare. Schimbarea acestei opțiuni va reporni aplicația.</string>
     <string name="force_end_on_overtime_title">Forțează oprirea la depășirea duratei</string>
     <string name="force_end_on_overtime_summary">Forțează oprirea redării când poziția curentă depășește durata fluxului, ca soluție pentru fluxurile care nu se opresc natural</string>
     <string name="use_old_search_filter_title">Folosește filtrul de căutare vechi</string>
@@ -1108,9 +1097,6 @@
     <string name="export_data_to_newpipe_summary">Exportă copia de siguranță într-un format compatibil cu NewPipe</string>
     <string name="settings_category_other_platforms_title">Alte platforme</string>
     <string name="youtube_player_client_title">Endpoint de extragere YouTube</string>
-    <string name="webview_unavailable_youtube_hint">Eroare WebView. Vă rugăm să încercați din nou.
-        \n
-        \nDacă problema persistă, raportați-o pe GitHub.</string>
     <string name="sabr_backoff_notification_channel_name">Așteptare redare YouTube</string>
     <string name="sabr_backoff_notification_channel_description">Notificări când YouTube solicită ca o cerere de redare să aștepte</string>
     <string name="sabr_backoff_notification_title">Se așteaptă YouTube</string>

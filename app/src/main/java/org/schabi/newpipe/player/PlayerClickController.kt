@@ -12,8 +12,8 @@ import androidx.fragment.app.FragmentManager
 import androidx.preference.PreferenceManager
 import org.schabi.newpipe.R
 import org.schabi.newpipe.database.stream.model.StreamEntity
+import org.schabi.newpipe.fragments.detail.VideoDetailFragment
 import org.schabi.newpipe.ktx.AnimationType
-import org.schabi.newpipe.player.event.DetailPlayerEvents
 import org.schabi.newpipe.ktx.animate
 import org.schabi.newpipe.ktx.animateRotation
 import org.schabi.newpipe.local.dialog.PlaylistDialog
@@ -67,7 +67,6 @@ class PlayerClickController(private val player: Player) :
         binding.playNextButton.setOnClickListener(this)
 
         binding.moreOptionsButton.setOnClickListener(this)
-        binding.moreOptionsButton.setOnLongClickListener(this)
         binding.share.setOnClickListener(this)
         binding.share.setOnLongClickListener(this)
         binding.fullScreenButton.setOnClickListener(this)
@@ -139,7 +138,7 @@ class PlayerClickController(private val player: Player) :
         } else if (v.id == binding.switchMute.id) {
             onMuteUnmuteButtonClicked()
         } else if (v.id == binding.playerCloseButton.id) {
-            DetailPlayerEvents.hideMainPlayer()
+            player.context.sendBroadcast(Intent(VideoDetailFragment.ACTION_HIDE_MAIN_PLAYER))
             player.service.stopService()
         } else if (v.id == binding.skipButton.id) {
             player.sponsorBlockController.onSkipClicked()
@@ -160,11 +159,7 @@ class PlayerClickController(private val player: Player) :
 
     override fun onLongClick(v: View): Boolean {
         val binding = player.binding
-        if (v.id == binding.moreOptionsButton.id && player.isFullscreen) {
-            player.listeners.onMoreOptionsLongClicked()
-            player.hideControls(0L, 0L)
-            player.hideSystemUIIfNeeded()
-        } else if (v.id == binding.share.id) {
+        if (v.id == binding.share.id) {
             ShareUtils.copyToClipboard(player.context, player.getVideoUrlAtCurrentTime())
         } else if (v.id == binding.sleepTimer.id) {
             onSleepTimerLongClicked()

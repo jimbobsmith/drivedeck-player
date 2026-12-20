@@ -205,7 +205,6 @@
 <string name="network_error">Errore di rete</string>
 <string name="could_not_load_thumbnails">Impossibile caricare tutte le miniature</string>
 <string name="youtube_signature_deobfuscation_error">Impossibile deoffuscare la firma dell\'URL video</string>
-<string name="parsing_error">Impossibile analizzare il sito web</string>
 <string name="content_not_available">Contenuto non disponibile</string>
 <string name="could_not_setup_download_menu">Impossibile impostare il menu di download</string>
 <string name="app_ui_crash">App/UI crashata</string>
@@ -473,8 +472,6 @@
 <string name="feed_load_error_account_info">Impossibile caricare il feed per \'%s\'.</string>
 <string name="feed_load_error_terminated_new">L\'account dell\'autore è stato terminato.\nPipePipe non sarà in grado di caricare questo feed in futuro.\nVuoi annullare l\'abbonamento a questo canale?</string>
 <string name="feed_load_error_fast_unknown">La modalità feed veloce non fornisce ulteriori informazioni su questo.</string>
-<string name="feed_use_dedicated_fetch_method_title">Scarica dal feed dedicato quando disponibile</string>
-<string name="feed_use_dedicated_fetch_method_summary">Disponibile in alcuni servizi, è generalmente molto più veloce ma può restituire un numero limitato di elementi e informazioni spesso incomplete (es. nessuna durata, tipo di elemento, nessun live status)</string>
 <string name="feed_use_dedicated_fetch_method_enable_button">Abilita modalità veloce</string>
 <string name="feed_use_dedicated_fetch_method_disable_button">Disabilita modalità veloce</string>
 <string name="feed_use_dedicated_fetch_method_help_text_new">Pensi che il caricamento del feed sia troppo lento\? Se sì, prova ad abilitare il caricamento veloce (puoi cambiarlo nelle impostazioni o premendo il pulsante qui sotto).
@@ -489,8 +486,6 @@
 \n
 \nQuindi la scelta si riduce a cosa preferisci: velocità o informazioni precise.</string>
 <string name="feed_toggle_show_played_items">Mostra elementi visti</string>
-<string name="feed_fetch_channel_tabs">Recupera schede canale</string>
-<string name="feed_fetch_channel_tabs_summary">Schede da recuperare durante l\'aggiornamento del feed. Questa opzione non ha alcun effetto se un canale viene aggiornato utilizzando la modalità veloce.</string>
 <string name="sponsor_block">SponsorBlock</string>
 <string name="sponsor_block_home_page_title">Visualizza Sito Web</string>
 <string name="sponsor_block_home_page_summary">Visualizza il sito ufficiale di SponsorBlock.</string>
@@ -525,8 +520,6 @@
 <string name="no_appropriate_file_manager_message">Nessun file manager appropriato è stato trovato per questa azione. \n\nSi prega di installare un file manager o provare a disabilitare \'%s\' nelle impostazioni di download</string>
 <string name="no_appropriate_file_manager_message_android_10">Nessun file manager appropriato è stato trovato per questa azione. \n\nSi prega di installare un file manager compatibile con il Framework di Accesso allo Storage</string>
 <string name="georestricted_content">Questo contenuto non è disponibile nel tuo paese.</string>
-<string name="soundcloud_go_plus_content_new">Questa è una traccia di SoundCloud Go+, almeno nel tuo paese, quindi non può essere trasmessa o scaricata da PipePipe.</string>
-<string name="private_content_new">Questo contenuto è privato, quindi non può essere trasmesso o scaricato da PipePipe.</string>
 <string name="youtube_music_premium_content_new">Questo video è disponibile solo per i membri di YouTube Music Premium, quindi non può essere trasmesso o scaricato da PipePipe.</string>
 <string name="live_not_started">La diretta non è ancora iniziata.</string>
 <string name="account_terminated">Account terminato</string>
@@ -568,8 +561,6 @@
 <string name="remove_duplicates">Rimuovi duplicati</string>
 <string name="remove_duplicates_popup_title">Rimuovere flussi duplicati?</string>
 <string name="remove_duplicates_popup_warning">I flussi duplicati nella playlist verranno rimossi. \n\nSei sicuro? Questa operazione non può essere annullata!</string>
-<string name="channel_tab_videos">Video</string>
-<string name="channel_tab_tracks">Tracce</string>
 <string name="channel_tab_livestreams">Live</string>
 <string name="channel_tab_shorts">Corti</string>
 <string name="channel_tab_playlists">Playlist</string>
@@ -674,7 +665,7 @@
 <string name="sponsor_promote">Diventa un sostenitore</string>
 <string name="random_play_order_title">Ordine casuale</string>
 <string name="random_play_order_summary">Mescola automaticamente le tue playlist locali quando vengono riprodotte in background</string>
-<string name="update_log">### Novità\n\n- Risolto un problema per cui i video non venivano caricati in determinate condizioni (YouTube)\n- Velocità di caricamento dei video leggermente migliorata (YouTube)</string>
+<string name="update_log">### Nuove funzionalità\n\n- Migliorata in modo significativo la velocità di aggiornamento delle iscrizioni e ridotto l\'utilizzo della memoria\n- Aggiunto il supporto per l\'ordinamento dei commenti\n- Aggiunto il supporto per YouTube Stable Volume (da attivare nelle Impostazioni avanzate)\n- I file scaricati ora incorporano il titolo del video, l\'autore del caricamento e la miniatura\n- Aggiunto il supporto per incorporare i segmenti SponsorBlock come capitoli nei file scaricati\n\n### Correzioni di bug\n\n- Risolto un problema per cui tutti i video di YouTube non riuscivano a essere riprodotti in determinate condizioni\n- Risolto un problema per cui il download di video di YouTube poteva talvolta selezionare la traccia audio sbagliata\n- Risolto un problema di interfaccia anomala della pagina del lettore in determinate condizioni\n- Risolti i problemi di sfasamento audio/video nel lettore in determinate condizioni\n- Risolto un problema per cui il volume della riproduzione in background non veniva ripristinato dopo la ricezione di una notifica\n- Risolto un problema per cui tenere premuto per avanzare rapidamente durante una diretta poteva causare una velocità di riproduzione anomala\n- Risolto un problema per cui la qualità dei video di YouTube scendeva al livello più basso e non poteva essere modificata in determinate condizioni\n- Risolto un problema per cui le icone dei gruppi di canali a volte cambiavano in modo imprevisto\n- Risolta l\'anomala visualizzazione delle miniature per NicoNico\n- Risolti diversi arresti anomali che si verificavano in condizioni specifiche\n\n### Modifiche al comportamento\n\n- Migliorata la visualizzazione e la formulazione degli errori\n- Migliorata la visualizzazione delle miniature per i video verticali\n- I commenti padre delle risposte ora sono compressi per impostazione predefinita\n- Rimosso SponsorBlock per BiliBili, ora non più disponibile</string>
 <string name="speeding_playback_title">Premi a lungo per aumentare la velocità di riproduzione</string>
 <string name="view_on_github">Visualizza su GitHub</string>
 <string name="donation_dialog_title">Supporta il progetto</string>
@@ -909,8 +900,6 @@
 <string name="pin_video_to_top_title">Fissa video in alto</string>
 <string name="pin_video_to_top_summary">Mantieni il video fissato in alto durante lo scorrimento della pagina dei dettagli del video</string>
 <string name="settings_category_behavior_title">Comportamento</string>
-<string name="use_experimental_new_ui_title">Usa la nuova UI sperimentale</string>
-<string name="use_experimental_new_ui_summary">Usa la nuova interfaccia utente basata su Compose, ancora in fase di ottimizzazione. Modificare questa impostazione riavvierà l\'app.</string>
 <string name="force_end_on_overtime_title">Forza l\'interruzione a tempo scaduto</string>
 <string name="force_end_on_overtime_summary">Forza l\'interruzione della riproduzione quando la posizione corrente supera la durata dello stream, come soluzione alternativa per gli stream che non si interrompono naturalmente</string>
 <string name="use_old_search_filter_title">Usa il vecchio filtro di ricerca</string>
@@ -957,7 +946,6 @@
 <string name="error_sabr_download_muxing">Impossibile eseguire il muxing dei media SABR</string>
 <string name="error_sabr_download_storage">Impossibile scrivere il download SABR</string>
 <string name="error_sabr_download_protocol">Errore di protocollo SABR</string>
-<string name="webview_unavailable_youtube_hint">Errore WebView. Riprova.\n\nSe il problema persiste, segnalalo sul nostro GitHub.</string>
 <string name="sabr_backoff_notification_channel_name">Riproduzione YouTube in attesa</string>
 <string name="sabr_backoff_notification_channel_description">Notifiche quando YouTube richiede l\'attesa per una richiesta di riproduzione</string>
 <string name="sabr_backoff_notification_title">In attesa di YouTube</string>
@@ -1192,4 +1180,36 @@
 <string name="anti_bot_captcha_hint">%1$s vuole verificare che tu non sia un bot.</string>
 <string name="anti_bot_captcha_action">Verifica</string>
 <string name="anti_bot_unknown_service">Questo servizio</string>
+<string name="comments_sort_top">Commenti migliori</string>
+<string name="sponsor_block_download_chapters_title">Aggiungi capitoli ai download</string>
+<string name="sponsor_block_download_chapters_summary">Contrassegna i segmenti SponsorBlock come capitoli nei video di YouTube scaricati (MP4 e WebM)</string>
+<string name="plugin_revoked">Revocato dai manutentori del repository. Disinstallalo.</string>
+<string name="plugin_revoked_reason">Revocato dai manutentori del repository: %1$s. Disinstallalo.</string>
+<string name="youtube_drc_title">Volume stabile (DRC)</string>
+<string name="youtube_drc_summary">Riduce le differenze tra suoni deboli e forti. Disponibile solo per alcuni video di YouTube.</string>
+<string name="feed_use_dedicated_fetch_method_title">Abilita feed RSS per YouTube</string>
+<string name="feed_use_dedicated_fetch_method_summary">Recupera video recenti, dirette e shorts di un canale tramite il suo feed RSS. Più veloce del metodo predefinito.</string>
+<string name="plugin_token_title">Token di accesso</string>
+<string name="plugin_token_summary">Inserisci il token di accesso fornito dal servizio.</string>
+<string name="feed_check_livestreams_title">Controlla le dirette durante l\'aggiornamento del feed</string>
+<string name="feed_check_livestreams_summary">Carica anche la scheda Live per i servizi che non usano RSS. Attenzione: questo raddoppia il tempo di caricamento e aumenta il rischio di essere bloccati dal servizio.</string>
+<string name="parsing_error">Impossible analizzare i dati.</string>
+<string name="private_content_new">Questo contenuto è privato.</string>
+<string name="webview_unavailable_youtube_hint">Android WebView non è riuscito a inizializzarsi.</string>
+<string name="show_error_warnings_summary">Mostra avvisi su dati incompleti o attività in background non riuscite, come il caricamento delle miniature e dei suggerimenti di ricerca.</string>
+<string name="show_error_warnings">Mostra avvisi non critici</string>
+<string name="playlist_shortcut_unavailable">Impossibile aggiungere la scorciatoia della playlist alla schermata Home.</string>
+<string name="service_instances_unavailable">Le impostazioni delle istanze non sono disponibili per questo servizio.</string>
+<string name="access_restricted">L\'accesso a questo contenuto è limitato.</string>
+<string name="paid_access_required">Questo contenuto richiede un acquisto o un abbonamento a pagamento.</string>
+<string name="webview_provider_missing">È necessario Android WebView. Assicurati che sia installato e abilitato sul dispositivo.</string>
+<string name="sponsor_block_vote_failed">Impossibile inviare il tuo voto a SponsorBlock.</string>
+<string name="ui_operation_failed">Impossibile completare questa azione.</string>
+<string name="player_decoder_hint">Il decoder non è riuscito ad avviarsi. Prova un formato video diverso o un lettore esterno.</string>
+<string name="player_media_parsing_failure">Impossibile leggere il formato multimediale o il manifest dello stream.</string>
+<string name="player_surface_failure">La superficie di output video non è più disponibile.</string>
+<string name="player_renderer_failure">Impossibile decodificare o visualizzare il contenuto multimediale.</string>
+<string name="player_live_window_failure">Impossibile recuperare il ritardo rispetto alla diretta.</string>
+<string name="settings_category_errors_title">Errori</string>
+<string name="report_all_panel_errors">Consenti la segnalazione di tutti gli errori dal pannello degli errori</string>
 </resources>

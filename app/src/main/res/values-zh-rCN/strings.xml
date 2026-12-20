@@ -194,7 +194,6 @@
 <string name="network_error">网络错误</string>
 <string name="could_not_load_thumbnails">无法加载所有缩略图</string>
 <string name="youtube_signature_deobfuscation_error">无法对视频 URL 签名进行反混淆处理</string>
-<string name="parsing_error">无法解析网站</string>
 <string name="content_not_available">内容不可用</string>
 <string name="could_not_setup_download_menu">无法加载下载菜单</string>
 <string name="app_ui_crash">App/UI 崩溃</string>
@@ -583,8 +582,8 @@
 <string name="feed_load_error_account_info">无法加载“%s”的推送</string>
 <string name="feed_load_error_terminated_new">作者的帐户已被终止。\nPipePipe 以后将无法加载此推送。\n您要取消订阅此频道吗？</string>
 <string name="feed_load_error_fast_unknown">快速推送模式不提供更多信息。</string>
-<string name="feed_use_dedicated_fetch_method_title">可用时从专用推送中获取</string>
-<string name="feed_use_dedicated_fetch_method_summary">在某些服务中可用，通常要快得多，但可能会返回有限数量的项目和通常不完整的信息（例如，没有持续时间、项目类型、没有直播状态）</string>
+<string name="feed_use_dedicated_fetch_method_title">为 YouTube 启用 RSS feed</string>
+<string name="feed_use_dedicated_fetch_method_summary">通过 RSS feed 返回频道近期的视频、直播和短视频，速度更快</string>
 <string name="feed_use_dedicated_fetch_method_enable_button">开启快速模式</string>
 <string name="feed_use_dedicated_fetch_method_disable_button">关闭快速模式</string>
 <string name="feed_use_dedicated_fetch_method_help_text_new">您是否认为推送加载太慢\？如果是这样，请尝试启用快速加载（您可以在设置中更改或点击下方按钮）。
@@ -614,8 +613,6 @@
 <string name="no_appropriate_file_manager_message_android_10">未找到适合此操作的文件管理器。
         \n请安装兼容存储访问框架的文件管理器</string>
 <string name="georestricted_content">此内容在您所在的国家不可用。</string>
-<string name="soundcloud_go_plus_content_new">这是 SoundCloud Go+ 曲目，至少在您所在的国家是这样，因此无法通过 PipePipe 进行流式传输或下载。</string>
-<string name="private_content_new">此内容是私有的，因此无法通过 PipePipe 流式传输或下载。</string>
 <string name="youtube_music_premium_content_new">该视频仅供 YouTube Music Premium 会员观看，因此无法通过 PipePipe 进行流式传输或下载。</string>
 <string name="live_not_started">直播尚未开始。</string>
 <string name="account_terminated">账户已失效</string>
@@ -659,7 +656,6 @@
 <string name="remove_duplicates">删除重复项</string>
 <string name="remove_duplicates_popup_title">删除重复串流？</string>
 <string name="remove_duplicates_popup_warning">播放列表中的重复串流将被删除。\n\n您确定吗？这不能被撤消！</string>
-<string name="channel_tab_videos">视频</string>
 <string name="channel_tab_livestreams">直播</string>
 <string name="channel_tab_shorts">短视频</string>
 <string name="channel_tab_playlists">播放列表</string>
@@ -803,7 +799,7 @@
 <string name="sponsor_promote">成为支持者</string>
 <string name="random_play_order_title">随机顺序</string>
 <string name="random_play_order_summary">在后台播放时自动随机播放您的本地播放列表</string>
-<string name="update_log">### 更新内容\n\n- 修复了在某些情况下视频无法加载的问题 (YouTube)\n- 略微提升了视频加载速度 (YouTube)</string>
+<string name="update_log">### 新功能\n\n- 显著提升了订阅更新速度并降低了内存占用\n- 新增评论排序功能\n- 新增对 YouTube 稳定音量的支持（可在高级设置中启用）\n- 下载的文件现在会嵌入视频标题、上传者和缩略图\n- 新增将 SponsorBlock 片段作为章节嵌入下载文件的支持\n\n### 错误修复\n\n- 修复了在某些情况下所有 YouTube 视频都无法播放的问题\n- 修复了下载 YouTube 视频时有时会选错音轨的问题\n- 修复了在某些情况下播放器页面 UI 显示异常的问题\n- 修复了在某些情况下播放器中音视频不同步的问题\n- 修复了接收通知后后台播放音量无法恢复的问题\n- 修复了直播期间长按快进可能导致播放速度异常的问题\n- 修复了在某些情况下 YouTube 视频画质降至最低且无法切换的问题\n- 修复了频道分组图标有时会意外更改的问题\n- 修复了 NicoNico 缩略图显示异常的问题\n- 修复了在特定条件下出现的若干崩溃问题\n\n### 行为变更\n\n- 改进了错误提示的显示和措辞\n- 改进了竖屏视频的缩略图显示\n- 回复的父评论默认折叠\n- 移除了已不可用的 BiliBili SponsorBlock</string>
 <string name="speeding_playback_title">长按以加快播放</string>
 <string name="view_on_github">在GitHub上查看</string>
 <string name="donation_dialog_title">支持该项目</string>
@@ -931,13 +927,10 @@
 <string name="swipe_seek_gesture_control_summary">向右滑动快进，向左滑动快退</string>
 <string name="large_grid">大网格</string>
 <string name="card">卡片</string>
-<string name="feed_fetch_channel_tabs">获取频道标签页</string>
-<string name="feed_fetch_channel_tabs_summary">更新订阅源时获取的标签页。如果频道以快速模式更新，此选项无效。</string>
 <string name="sponsor_block_category_sponsor">赞助商</string>
 <string name="sponsor_block_category_intro">插曲/开场动画</string>
 <string name="sponsor_block_category_outro">片尾/演职员表</string>
 <string name="sponsor_block_category_interaction">互动提醒（订阅）</string>
-<string name="channel_tab_tracks">曲目</string>
 <string name="settings_category_youtube_account_title">YouTube 帐户</string>
 <string name="filter_by_channel_title">屏蔽的频道</string>
 <string name="filter_by_channel_summary">隐藏来自这些频道的视频、播放列表和频道</string>
@@ -979,8 +972,6 @@
 <string name="pin_video_to_top_title">将视频固定在顶部</string>
 <string name="pin_video_to_top_summary">在滚动视频详情页面时保持视频固定在顶部</string>
 <string name="settings_category_behavior_title">行为</string>
-<string name="use_experimental_new_ui_title">使用实验性新 UI</string>
-<string name="use_experimental_new_ui_summary">使用新的基于 Compose 的 UI，仍在优化中。更改此项将重启应用。</string>
 <string name="force_end_on_overtime_title">超时强制结束</string>
 <string name="force_end_on_overtime_summary">当当前播放位置超过流时长时强制结束播放，用于解决无法自然停止的流的问题</string>
 <string name="use_old_search_filter_title">使用旧版搜索筛选器</string>
@@ -1027,7 +1018,6 @@
 <string name="error_sabr_download_muxing">无法复用SABR媒体</string>
 <string name="error_sabr_download_storage">无法写入SABR下载内容</string>
 <string name="error_sabr_download_protocol">SABR协议错误</string>
-<string name="webview_unavailable_youtube_hint">WebView 错误。请重试。\n\n如果问题仍然存在，请在我们的 GitHub 上报告。</string>
 <string name="sabr_backoff_notification_channel_name">YouTube 播放等待</string>
 <string name="sabr_backoff_notification_channel_description">YouTube 强制播放请求等待时显示通知</string>
 <string name="sabr_backoff_notification_title">正在等待 YouTube</string>
@@ -1298,4 +1288,34 @@
 <string name="anti_bot_captcha_hint">%1$s 需要验证您不是机器人。</string>
 <string name="anti_bot_captcha_action">验证</string>
 <string name="anti_bot_unknown_service">此服务</string>
+<string name="comments_sort_top">热门评论</string>
+<string name="youtube_drc_title">稳定音量（DRC）</string>
+<string name="youtube_drc_summary">减小安静与响亮部分的音量差距。仅适用于部分 YouTube 视频。</string>
+<string name="sponsor_block_download_chapters_title">为下载内容添加章节</string>
+<string name="sponsor_block_download_chapters_summary">在下载的 YouTube 视频（MP4 和 WebM）中将 SponsorBlock 片段标记为章节</string>
+<string name="plugin_revoked">已被仓库维护者撤回。请卸载它。</string>
+<string name="plugin_revoked_reason">已被仓库维护者撤回：%1$s。请卸载它。</string>
+<string name="feed_check_livestreams_title">更新推送时同时检查直播</string>
+<string name="feed_check_livestreams_summary">对不使用 RSS 的服务额外加载频道的直播标签页。警告：这会使加载时间翻倍，也更容易触发平台风控。</string>
+<string name="plugin_token_title">访问令牌</string>
+<string name="plugin_token_summary">请输入服务提供的访问令牌。</string>
+<string name="settings_category_errors_title">错误</string>
+<string name="show_error_warnings">显示非关键警告</string>
+<string name="show_error_warnings_summary">例如数据不完整、缩略图或搜索建议加载失败。</string>
+<string name="report_all_panel_errors">允许在错误面板中报告所有类型的错误</string>
+<string name="parsing_error">无法解析数据。</string>
+<string name="private_content_new">此内容为私密内容。</string>
+<string name="webview_unavailable_youtube_hint">Android WebView 初始化失败。</string>
+<string name="playlist_shortcut_unavailable">无法将播放列表快捷方式添加到主屏幕。</string>
+<string name="service_instances_unavailable">此服务的实例设置不可用。</string>
+<string name="access_restricted">此内容的访问受到限制。</string>
+<string name="paid_access_required">此内容需要购买或付费会员才能观看。</string>
+<string name="webview_provider_missing">需要 Android WebView。请确保已在设备上安装并启用它。</string>
+<string name="sponsor_block_vote_failed">无法提交你的 SponsorBlock 投票。</string>
+<string name="ui_operation_failed">无法完成此操作。</string>
+<string name="player_decoder_hint">解码器无法启动。请尝试其他视频格式或外部播放器。</string>
+<string name="player_media_parsing_failure">无法读取媒体格式或流清单。</string>
+<string name="player_surface_failure">视频输出画面已不可用。</string>
+<string name="player_renderer_failure">无法解码或渲染媒体。</string>
+<string name="player_live_window_failure">无法跟上直播流。</string>
 </resources>

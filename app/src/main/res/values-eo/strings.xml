@@ -28,7 +28,6 @@
     <string name="no_player_found">Neniu elsendlflua ludilo trovita. Ĉu instali la aplikaĵon VLC\?</string>
     <string name="could_not_load_thumbnails">Ĉiuj bildetoj ne ŝargeblas</string>
     <string name="youtube_signature_deobfuscation_error">La subskribo de la ligilo de la filmeto ne malĉifreblas</string>
-    <string name="parsing_error">La retejo ne analizeblas</string>
     <string name="detail_thumbnail_view_description">Ludi filmeton, daŭro:</string>
     <string name="detail_uploader_thumbnail_view_description">Bildeto de la alŝutinto</string>
     <string name="download_path_title">Elŝutujo por filmetoj</string>
@@ -454,8 +453,6 @@
     <string name="feed_update_threshold_title">Abonflua ĝisdatiga sojlo</string>
     <string name="feed_update_threshold_summary">Tempo post lasta ĝisdatigo antaŭ abono estas konsiderita malĝisdatigita — %s</string>
     <string name="feed_update_threshold_option_always_update">Ĉiam ĝisdatigi</string>
-    <string name="feed_use_dedicated_fetch_method_title">Ŝarĝi el dediĉita abonfluo kiam ĝi haveblas</string>
-    <string name="feed_use_dedicated_fetch_method_summary">Havebla en kelkaj servoj, ĝi estas ĝenerale multe pli rapida, sed povas doni limigita kvanto da aĵoj kaj ofte malpreciza informoj (ekzemple: neniu duracio, ajâ tipo, neniu « nuna » statuso).</string>
     <string name="feed_use_dedicated_fetch_method_enable_button">Ŝalti rapidan modon</string>
     <string name="feed_use_dedicated_fetch_method_disable_button">Malŝati rapidan modon</string>
     <string name="mute">Mutigi</string>

@@ -18,10 +18,10 @@
     "README.md"
   ],
   "pin": {
-    "tag": "v5.6.2",
-    "commit": "bd446b967f91cc71d32bf66ddc1f436666144735"
+    "tag": "v5.7.0",
+    "commit": "6a56da4d9437e78c22cbe0ca8f1850f889ecf6ed"
   },
   "submodulePin": {
-    "commit": "60fbf00ea3e4bad4570b1788195008f73d46d0e6"
+    "commit": "58b8f9469401c3c0c3e11ce3510da6ab9f494d7d"
   }
 }

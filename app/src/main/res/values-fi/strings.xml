@@ -65,7 +65,6 @@
     <string name="network_error">Verkkovirhe</string>
     <string name="could_not_load_thumbnails">Kaikkia esikatselukuvia ei voitu ladata</string>
     <string name="youtube_signature_deobfuscation_error">Videon URL-allekirjoituksen salausta ei voitu purkaa</string>
-    <string name="parsing_error">Verkkosivua ei voitu jäsentää</string>
     <string name="content_not_available">Sisältö ei ole saatavilla</string>
     <string name="could_not_setup_download_menu">Latausvalikkoa ei voitu asettaa</string>
     <string name="app_ui_crash">Sovellus/UI kaatui</string>
@@ -399,8 +398,6 @@
 \nToivottavasti sitä tuetaan myöhemmässä versiossa.</string>
     <string name="feed_use_dedicated_fetch_method_disable_button">Poista nopea tila käytöstä</string>
     <string name="feed_use_dedicated_fetch_method_enable_button">Ota nopea tila käyttöön</string>
-    <string name="feed_use_dedicated_fetch_method_summary">Saatavilla joissakin palveluissa, on yleensä paljon nopeampi, mutta voi palauttaa rajallisen määrän sisältöä ja usein epätäydelliset tiedot (esim. ei kestoa, ei sisällön tyyppiä, ei livestatusta)</string>
-    <string name="feed_use_dedicated_fetch_method_title">Hae erityisestä syötteestä, kun sellainen on saatavilla</string>
     <string name="feed_update_threshold_option_always_update">Päivitä aina</string>
     <string name="feed_update_threshold_summary">Edellisestä päivityksestä kulunut aika, jonka jälkeen tilaus katsotaan vanhentuneeksi—%s</string>
     <string name="feed_update_threshold_title">Syötteen päivitysväli</string>
