@@ -4,7 +4,7 @@ An experimental standalone YouTube player forked from PipePipe, with planned Dri
 
 This foundation uses the working name **DriveDeck Player**. Debug builds are visibly named **DriveDeck Player Test** and install as `com.drivedeck.player.test`. They coexist with PipePipe and DriveDeck; their data and signing identities are independent. This is not an update to either application.
 
-The pinned upstream client is PipePipe v5.7.0 (`6a56da4d9437e78c22cbe0ca8f1850f889ecf6ed`). The extractor is a source submodule at `58b8f9469401c3c0c3e11ce3510da6ab9f494d7d`. Original source namespaces and copyright/licence notices are retained to keep upstream changes reviewable. The original PipePipe/NewPipe code and FFmpeg notices remain applicable; see [LICENSE](LICENSE) and [the foundation record](docs/foundation/README.md).
+The pinned upstream client is PipePipe v5.7.1 (`994c63ddd3596e713557ba0db6caec796c705f24`). The extractor is a source submodule at `3f0e7424adbfa2656668c7055dcbfe7aa81f1b27`. Original source namespaces and copyright/licence notices are retained to keep upstream changes reviewable. The original PipePipe/NewPipe code and FFmpeg notices remain applicable; see [LICENSE](LICENSE) and [the foundation record](docs/foundation/README.md).
 
 ```powershell
 git clone --recurse-submodules https://github.com/jimbobsmith/drivedeck-player.git
